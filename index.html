@@ -2,480 +2,323 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Kona | Nights</title>
-  <meta name="description" content="Kona is a multifunction Discord bot.">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#08080d">
+<title>NIGHTS — Discord Community</title>
+<meta name="description" content="Find your people. Join the Nights Discord community.">
 
-  <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-      font-family: Arial, Helvetica, sans-serif;
-    }
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
 
-    html {
-      scroll-behavior: smooth;
-    }
+html { scroll-behavior: smooth; }
 
-    body {
-      background: #0b0b0f;
-      color: #eeeeee;
-    }
+body {
+  background: #08080d;
+  color: #fff;
+  font-family: Arial, sans-serif;
+  overflow-x: hidden;
+}
 
-    a {
-      text-decoration: none;
-      color: inherit;
-    }
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(circle at 20% 20%, #6840b52b, transparent 35%),
+    radial-gradient(circle at 80% 70%, #4930a32b, transparent 35%);
+  pointer-events: none;
+  z-index: -1;
+}
 
-    nav {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 22px 8%;
-      border-bottom: 1px solid #22222b;
-      background: #101015;
-      flex-wrap: wrap;
-      gap: 15px;
-    }
+nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 25px 8%;
+  border-bottom: 1px solid #ffffff12;
+}
 
-    .logo {
-      font-size: 25px;
-      font-weight: bold;
-      letter-spacing: 2px;
-    }
+.logo {
+  font-size: 23px;
+  font-weight: 900;
+  letter-spacing: 7px;
+}
 
-    .logo span {
-      color: #8b7aff;
-    }
+nav a {
+  color: #aaa;
+  text-decoration: none;
+  margin-left: 25px;
+  font-size: 13px;
+  transition: .3s;
+}
 
-    nav .links {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 20px;
-    }
+nav a:hover { color: #b99aff; }
 
-    nav a {
-      color: #aaa;
-      font-size: 14px;
-      transition: 0.2s;
-    }
+.hero {
+  min-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 40px 20px;
+  position: relative;
+}
 
-    nav a:hover {
-      color: white;
-    }
+.tag {
+  color: #c0a5ff;
+  border: 1px solid #9b72ff55;
+  background: #8a5cff12;
+  border-radius: 50px;
+  padding: 10px 19px;
+  font-size: 11px;
+  letter-spacing: 3px;
+  animation: fadeUp 1s ease both;
+}
 
-    .hero {
-      padding: 110px 8% 100px;
-      text-align: center;
-      position: relative;
-      overflow: hidden;
-    }
+.hero h1 {
+  font-size: clamp(65px, 13vw, 125px);
+  font-weight: 900;
+  letter-spacing: 15px;
+  margin: 30px 0 10px;
+  background: linear-gradient(110deg, #fff, #b79aff, #fff);
+  background-size: 200% auto;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: shine 5s linear infinite, fadeUp 1s ease both;
+}
 
-    .hero::before {
-      content: "";
-      position: absolute;
-      width: 500px;
-      height: 500px;
-      background: radial-gradient(circle, rgba(139,122,255,.13), transparent 70%);
-      top: -100px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: -1;
-    }
+.hero h2 {
+  color: #b99aff;
+  font-size: clamp(23px, 4vw, 38px);
+  margin-bottom: 20px;
+  animation: fadeUp 1.2s ease both;
+}
 
-    .tag {
-      display: inline-block;
-      border: 1px solid #373344;
-      background: #191621;
-      color: #b5a8ff;
-      border-radius: 30px;
-      padding: 9px 17px;
-      font-size: 13px;
-      margin-bottom: 25px;
-    }
+.hero p {
+  max-width: 500px;
+  color: #9693a4;
+  line-height: 1.8;
+  font-size: 15px;
+  animation: fadeUp 1.4s ease both;
+}
 
-    .hero h1 {
-      font-size: clamp(48px, 8vw, 85px);
-      letter-spacing: -3px;
-      margin-bottom: 20px;
-    }
+.join {
+  display: inline-block;
+  margin-top: 35px;
+  padding: 17px 35px;
+  border-radius: 50px;
+  background: linear-gradient(110deg, #7951dc, #a17bff);
+  color: white;
+  text-decoration: none;
+  font-weight: bold;
+  font-size: 13px;
+  letter-spacing: 1px;
+  box-shadow: 0 0 35px #9165ff55;
+  transition: .3s;
+}
 
-    .hero h1 span {
-      color: #9384ff;
-    }
+.join:hover {
+  transform: translateY(-5px) scale(1.04);
+  box-shadow: 0 0 55px #9165ff99;
+}
 
-    .hero p {
-      color: #9999a6;
-      max-width: 600px;
-      margin: auto;
-      line-height: 1.8;
-      font-size: 16px;
-    }
+.scroll {
+  position: absolute;
+  bottom: 25px;
+  color: #777;
+  font-size: 10px;
+  letter-spacing: 4px;
+  animation: float 2s infinite;
+}
 
-    .buttons {
-      margin-top: 35px;
-    }
+section {
+  padding: 100px 8%;
+  text-align: center;
+}
 
-    .btn {
-      display: inline-block;
-      padding: 14px 24px;
-      border-radius: 10px;
-      text-decoration: none;
-      font-weight: bold;
-      margin: 7px;
-      transition: 0.2s;
-    }
+.section-label {
+  color: #aa88ff;
+  font-size: 11px;
+  letter-spacing: 4px;
+  margin-bottom: 15px;
+}
 
-    .primary {
-      background: #8876ff;
-      color: white;
-    }
+section h2 {
+  font-size: clamp(30px, 5vw, 45px);
+  margin-bottom: 18px;
+}
 
-    .primary:hover {
-      background: #a091ff;
-      transform: translateY(-2px);
-    }
+.section-desc {
+  color: #92909f;
+  line-height: 1.8;
+  max-width: 550px;
+  margin: auto;
+}
 
-    .secondary {
-      border: 1px solid #33333e;
-      color: white;
-      background: #17171e;
-    }
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  max-width: 950px;
+  margin: 55px auto 0;
+}
 
-    .secondary:hover {
-      background: #252530;
-      transform: translateY(-2px);
-    }
+.card {
+  background: linear-gradient(145deg, #171421, #0e0d14);
+  border: 1px solid #ffffff12;
+  padding: 35px 22px;
+  border-radius: 18px;
+  transition: .4s;
+}
 
-    section {
-      padding: 75px 8%;
-    }
+.card:hover {
+  transform: translateY(-10px);
+  border-color: #a17bff88;
+  box-shadow: 0 15px 40px #7951dc20;
+}
 
-    .section-title {
-      font-size: 35px;
-      margin-bottom: 15px;
-    }
+.card .number {
+  color: #b99aff;
+  font-size: 28px;
+  font-weight: bold;
+  margin-bottom: 20px;
+}
 
-    .section-description {
-      color: #9999a6;
-      line-height: 1.7;
-      margin-bottom: 35px;
-    }
+.card h3 { margin-bottom: 12px; }
 
-    .cards {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 18px;
-    }
+.card p {
+  color: #92909f;
+  font-size: 13px;
+  line-height: 1.8;
+}
 
-    .card {
-      padding: 27px;
-      border: 1px solid #252530;
-      border-radius: 15px;
-      background: #121218;
-      transition: 0.25s;
-    }
+.community {
+  background: radial-gradient(ellipse at center, #42247735, transparent 65%);
+  padding: 120px 20px;
+}
 
-    .card:hover {
-      transform: translateY(-4px);
-      border-color: #51447f;
-    }
+footer {
+  border-top: 1px solid #ffffff12;
+  padding: 30px 15px;
+  text-align: center;
+  color: #777;
+  font-size: 12px;
+}
 
-    .card h3 {
-      margin-bottom: 12px;
-      font-size: 19px;
-    }
+footer span { color: #b99aff; }
 
-    .card p {
-      color: #9999a6;
-      line-height: 1.7;
-      font-size: 14px;
-    }
+@keyframes shine {
+  to { background-position: 200% center; }
+}
 
-    .card .buttons {
-      margin-top: 20px;
-    }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(25px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 
-    .commands {
-      background: #101015;
-    }
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
 
-    .command {
-      padding: 17px;
-      margin-bottom: 12px;
-      border: 1px solid #272731;
-      background: #15151c;
-      border-radius: 10px;
-    }
+@media(max-width: 700px) {
+  nav { padding: 20px 6%; }
+  nav a { margin-left: 12px; font-size: 11px; }
+  .logo { font-size: 18px; letter-spacing: 4px; }
+  .hero h1 { letter-spacing: 7px; }
+  .cards { grid-template-columns: 1fr; max-width: 400px; }
+  section { padding: 75px 7%; }
+}
 
-    .command code {
-      color: #a99aff;
-      font-size: 15px;
-    }
-
-    .command p {
-      color: #9999a6;
-      margin-top: 8px;
-      font-size: 14px;
-      line-height: 1.6;
-    }
-
-    .works {
-      background: #0b0b0f;
-    }
-
-    .work-card {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      min-height: 210px;
-    }
-
-    .work-label {
-      display: inline-block;
-      color: #a99aff;
-      font-size: 12px;
-      margin-bottom: 15px;
-      border: 1px solid #302846;
-      padding: 6px 10px;
-      border-radius: 20px;
-      width: fit-content;
-    }
-
-    .community {
-      text-align: center;
-      background: #101015;
-    }
-
-    footer {
-      text-align: center;
-      padding: 30px 8%;
-      border-top: 1px solid #22222b;
-      color: #777783;
-      font-size: 13px;
-      line-height: 2;
-    }
-
-    @media(max-width: 700px) {
-      nav {
-        padding: 18px 5%;
-      }
-
-      nav .links {
-        gap: 12px;
-      }
-
-      nav a {
-        font-size: 12px;
-      }
-
-      .hero {
-        padding: 85px 6%;
-      }
-
-      section {
-        padding: 60px 6%;
-      }
-
-      .hero h1 {
-        letter-spacing: -2px;
-      }
-
-      .section-title {
-        font-size: 29px;
-      }
-    }
-  </style>
+@media(prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
 </head>
 
 <body>
 
-  <!-- NAVIGATION -->
-  <nav>
-    <div class="logo">Kona<span>.</span></div>
+<nav>
+  <div class="logo">NIGHTS.</div>
+  <div>
+    <a href="#about">ABOUT</a>
+    <a href="#community">COMMUNITY</a>
+  </div>
+</nav>
 
-    <div class="links">
-      <a href="#features">Features</a>
-      <a href="#commands">Commands</a>
-      <a href="#works">Other Works</a>
-      <a href="#community">Community</a>
-    </div>
-  </nav>
+<header class="hero">
+  <div class="tag">WELCOME TO OUR COMMUNITY</div>
+  <h1>NIGHTS</h1>
+  <h2>Find Your People.</h2>
+  <p>
+    A place to meet people, make connections,
+    hang out and create memories.
+    Your next favorite community starts here.
+  </p>
+  <a class="join" href="https://discord.gg/PTApUzJZtG"
+     target="_blank" rel="noopener noreferrer">
+    JOIN OUR DISCORD ↗
+  </a>
+  <div class="scroll">SCROLL TO EXPLORE ↓</div>
+</header>
 
-  <!-- HERO -->
-  <header class="hero">
-    <div class="tag">Discord Multifunction Bot</div>
+<section id="about">
+  <div class="section-label">DISCOVER NIGHTS</div>
+  <h2>More Than Just A Server.</h2>
+  <p class="section-desc">
+    Nights is a community built around connecting
+    people and sharing good moments together.
+    Come in, get comfortable and make yourself at home.
+  </p>
 
-    <h1>Meet <span>Kona.</span></h1>
-
-    <p>
-      A multifunction Discord bot built to bring moderation,
-      utility and more to your server. Made for the Nights community.
-    </p>
-
-    <div class="buttons">
-      <a class="btn primary" href="#community">Join Nights</a>
-      <a class="btn secondary" href="#features">Explore Kona</a>
-    </div>
-  </header>
-
-  <!-- FEATURES -->
-  <section id="features">
-    <h2 class="section-title">Built for your server.</h2>
-
-    <p class="section-description">
-      Tools designed to make managing and enjoying your Discord server easier.
-    </p>
-
-    <div class="cards">
-
-      <div class="card">
-        <h3>Moderation</h3>
-        <p>
-          Keep your server organized with moderation tools
-          and management commands.
-        </p>
-      </div>
-
-      <div class="card">
-        <h3>Security</h3>
-        <p>
-          Tools to help protect your server and manage
-          unwanted activity.
-        </p>
-      </div>
-
-      <div class="card">
-        <h3>Utility</h3>
-        <p>
-          Useful commands designed to make everyday
-          server tasks easier.
-        </p>
-      </div>
-
-      <div class="card">
-        <h3>Multifunction</h3>
-        <p>
-          Multiple features combined into one bot,
-          without needing several bots.
-        </p>
-      </div>
-
-    </div>
-  </section>
-
-  <!-- COMMANDS -->
-  <section class="commands" id="commands">
-    <h2 class="section-title">Commands.</h2>
-
-    <p class="section-description">
-      A glimpse of what Kona can offer.
-    </p>
-
-    <div class="command">
-      <code>!help</code>
-      <p>View available commands and categories.</p>
+  <div class="cards">
+    <div class="card">
+      <div class="number">01</div>
+      <h3>Meet People</h3>
+      <p>Connect with new people and make friendships.</p>
     </div>
 
-    <div class="command">
-      <code>!ping</code>
-      <p>Check the bot's response latency.</p>
+    <div class="card">
+      <div class="number">02</div>
+      <h3>Hang Out</h3>
+      <p>Spend time together and enjoy the community.</p>
     </div>
 
-    <div class="command">
-      <code>!serverinfo</code>
-      <p>View information about your Discord server.</p>
+    <div class="card">
+      <div class="number">03</div>
+      <h3>Be Yourself</h3>
+      <p>Find your place and be part of Nights.</p>
     </div>
+  </div>
+</section>
 
-    <div class="command">
-      <code>!userinfo</code>
-      <p>View information about a member.</p>
-    </div>
-  </section>
+<section class="community" id="community">
+  <div class="section-label">YOUR INVITATION</div>
+  <h2>See You Tonight.</h2>
+  <p class="section-desc">
+    There's a place waiting for you.
+    Come join the Nights community.
+  </p>
+  <a class="join" href="https://discord.gg/PTApUzJZtG"
+     target="_blank" rel="noopener noreferrer">
+    JOIN NIGHTS ↗
+  </a>
+</section>
 
-  <!-- OTHER WORKS -->
-  <section class="works" id="works">
-    <h2 class="section-title">Other Works.</h2>
-
-    <p class="section-description">
-      Other projects and bots developed by us.
-    </p>
-
-    <div class="cards">
-
-      <div class="card work-card">
-        <div>
-          <span class="work-label">Discord Bot</span>
-          <h3>Bot Name</h3>
-          <p>
-            A short description of another Discord bot or project.
-          </p>
-        </div>
-
-        <div class="buttons">
-          <a class="btn secondary" href="#" target="_blank">
-            Visit Project
-          </a>
-        </div>
-      </div>
-
-      <div class="card work-card">
-        <div>
-          <span class="work-label">Discord Bot</span>
-          <h3>Bot Name</h3>
-          <p>
-            A short description of another Discord bot or project.
-          </p>
-        </div>
-
-        <div class="buttons">
-          <a class="btn secondary" href="#" target="_blank">
-            Visit Project
-          </a>
-        </div>
-      </div>
-
-      <div class="card work-card">
-        <div>
-          <span class="work-label">Discord Bot</span>
-          <h3>Bot Name</h3>
-          <p>
-            A short description of another Discord bot or project.
-          </p>
-        </div>
-
-        <div class="buttons">
-          <a class="btn secondary" href="#" target="_blank">
-            Visit Project
-          </a>
-        </div>
-      </div>
-
-    </div>
-  </section>
-
-  <!-- COMMUNITY -->
-  <section id="community" class="community">
-    <h2 class="section-title">Welcome to Nights.</h2>
-
-    <p class="section-description">
-      Kona is part of the Nights community.
-      Come discover what we're building.
-    </p>
-
-    <a class="btn primary" href="https://discord.gg/PTApUzJZtG" target="_blank">
-      Join the Community
-    </a>
-  </section>
-
-  <!-- FOOTER -->
-  <footer>
-    <p>Kona — Developed By Envy.</p>
-    <p>© 2026 Nights. All rights reserved.</p>
-  </footer>
+<footer>
+  © 2026 <span>NIGHTS</span>. All rights reserved.
+</footer>
 
 </body>
 </html>
