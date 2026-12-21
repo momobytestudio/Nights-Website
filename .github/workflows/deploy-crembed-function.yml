@@ -109,7 +109,7 @@ jobs:
           oauth_body="$(mktemp)"
           oauth_status="$(curl --silent --show-error -D "$oauth_headers" -o "$oauth_body" -w '%{http_code}' "$FUNCTION_URL/auth/discord")"
           test "$oauth_status" = "302"
-          oauth_location="$(awk 'BEGIN { IGNORECASE=1 } /^location:/ { sub(/\\r$/, ""); sub(/^[^:]*:[[:space:]]*/, ""); print }' "$oauth_headers")"
+          oauth_location="$(grep -i '^location:' "$oauth_headers" | sed -E 's/^[^:]+:[[:space:]]*//' | tr -d '\r')"
           echo "$oauth_location" | grep -Fq "https://discord.com/oauth2/authorize?"
           echo "$oauth_location" | grep -Fq "scope=identify+guilds"
           echo "$oauth_location" | grep -Fq "client_id="
@@ -129,4 +129,4 @@ jobs:
           jq -e '.error.code == "discord_login_required"' "$guest_body" >/dev/null
           echo "Legacy guest registration is disabled."
 
-          rm -f "$oauth_headers" "$oauth_body" "$guest_body" /tmp/guilds-response.json"
+          rm -f "$oauth_headers" "$oauth_body" "$guest_body" /tmp/guilds-response.json
