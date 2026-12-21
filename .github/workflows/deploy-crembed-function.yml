@@ -1,0 +1,73 @@
+name: Deploy CreMbed Neon Function
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out backend branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/crembed-backend-api
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install API dependencies
+        working-directory: api
+        run: npm install --omit=dev --no-audit --no-fund
+
+      - name: Bundle Neon Function
+        run: |
+          mkdir -p dist
+          npx --yes esbuild api/index.mjs --bundle --platform=node --target=node24 --format=esm --banner:js="import{createRequire as ___cr}from'module';import{fileURLToPath as ___f}from'url';import{dirname as ___d}from'path';const require=___cr(import.meta.url);const __filename=___f(import.meta.url);const __dirname=___d(__filename);" --outfile=dist/index.mjs
+          cd dist
+          zip -j ../crembed-function.zip index.mjs
+
+      - name: Deploy to Nights schema-dev branch
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+        run: |
+          if [ -z "$NEON_API_KEY" ]; then
+            echo "::error::Missing repository Actions secret NEON_API_KEY. Add it under Settings > Secrets and variables > Actions, then rerun this workflow."
+            exit 1
+          fi
+
+          curl --fail-with-body --silent --show-error \
+            --request POST \
+            "https://console.neon.tech/api/v2/projects/crimson-wildflower-59306210/branches/br-aged-snow-bictwk13/functions/crembedapi/deployments" \
+            --header "Authorization: Bearer $NEON_API_KEY" \
+            --form "zip=@crembed-function.zip;type=application/zip" \
+            --form "runtime=nodejs24" \
+            --output deploy-response.json
+
+          cat deploy-response.json
+
+          for attempt in $(seq 1 60); do
+            status_json="$(curl --fail-with-body --silent --show-error \
+              --header "Authorization: Bearer $NEON_API_KEY" \
+              "https://console.neon.tech/api/v2/projects/crimson-wildflower-59306210/branches/br-aged-snow-bictwk13/functions/crembedapi")"
+            echo "$status_json" > function-status.json
+            status="$(echo "$status_json" | jq -r '.data.latest_deployment.status // .latest_deployment.status // .status // empty')"
+            echo "Deployment status: ${status:-unknown} (check $attempt/60)"
+            if [ "$status" = "completed" ]; then
+              echo "$status_json" | jq .
+              exit 0
+            fi
+            if [ "$status" = "failed" ]; then
+              echo "$status_json" | jq .
+              exit 1
+            fi
+            sleep 10
+          done
+
+          echo "::error::Timed out waiting for Neon deployment to complete."
+          cat function-status.json
+          exit 1
