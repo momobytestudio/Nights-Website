@@ -272,7 +272,7 @@
         : '<div class="empty-state"><div class="empty-icon">✳</div><h2>The gallery is getting ready.</h2><p>There are no public templates here yet. Create an embed and publish it to be the first.</p><button class="outline-button" data-view="studio">Create a template ↗</button></div>';
       $$("[data-import-id]", grid).forEach((button) => button.addEventListener("click", () => importTemplate(button.dataset.importId)));
       $$("[data-like-id]", grid).forEach((button) => button.addEventListener("click", async () => {
-        if (!state.user) { toast("Sign in with Discord to like templates."); return startLogin(); }
+        if (!state.user) { toast("Choose a display name to like templates."); return setGuestName(); }
         try {
           const result = await api("/api/templates/" + encodeURIComponent(button.dataset.likeId) + "/like", { method: "POST", body: "{}" });
           button.textContent = (result.liked ? "♥ " : "♡ ") + result.likes;
@@ -280,7 +280,7 @@
         } catch (error) { toast(error.message); }
       }));
       $$("[data-report-id]", grid).forEach((button) => button.addEventListener("click", () => {
-        if (!state.user) { toast("Sign in with Discord to report a template."); return startLogin(); }
+        if (!state.user) { toast("Choose a display name to report a template."); return setGuestName(); }
         state.reportingTemplateId = button.dataset.reportId;
         $("#reportDialog").showModal();
       }));
@@ -371,7 +371,7 @@
     } catch (error) { toast(error.message); }
   });
   $("#publishTemplate").addEventListener("click", async () => {
-    if (!state.user) { toast("Sign in with Discord before publishing."); return startLogin(); }
+    if (!state.user) { toast("Choose a display name before publishing."); return setGuestName(); }
     try {
       const visibility = $("#templateVisibility").value === "private" ? "public" : $("#templateVisibility").value;
       const template = await saveTemplate(visibility);
@@ -396,7 +396,7 @@
       if (!state.user) {
         state.pendingImport = normalized;
         localStorage.setItem("nights-pending-import", normalized);
-        $("#importMessage").textContent = "Found " + preview.template.title + ". Sign in with Discord to create your own editable copy.";
+        $("#importMessage").textContent = "Found " + preview.template.title + ". Choose a display name to create your own editable copy.";
         $("#importMessage").style.color = "#d6c5ff";
         toast("Template found. Sign in to import it.");
         return;
@@ -414,8 +414,8 @@
   }
   async function importTemplate(id) {
     if (!state.user) {
-      toast("Sign in with Discord to import community templates.");
-      return startLogin();
+      toast("Choose a display name to import community templates.");
+      return setGuestName();
     }
     try {
       const result = await api("/api/templates/" + encodeURIComponent(id) + "/import", { method: "POST", body: "{}" });
