@@ -1,0 +1,38 @@
+name: Create Embed integration validation
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feat/create-embed-discord-server-customization]
+    paths:
+      - "api/**"
+      - "assets/**"
+      - "index.html"
+      - ".github/workflows/create-embed-integration-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check JavaScript syntax
+        run: |
+          node --check api/index.mjs
+          node --check assets/nights.js
+          node --check assets/server-dashboard.js
+      - name: Bundle Neon Function
+        run: |
+          npx --yes esbuild api/index.mjs --bundle --platform=node --target=node24 --format=esm --outfile=/tmp/create-embed-api.mjs
+      - name: Verify required routes and configuration types
+        run: |
+          grep -q '"/auth/discord"' api/index.mjs
+          grep -q '"/api/guilds"' api/index.mjs
+          grep -q 'welcome.*goodbye.*boost.*ticket.*reaction_roles' api/index.mjs
+          grep -q 'KONA_INTEGRATION_KEY' api/index.mjs
