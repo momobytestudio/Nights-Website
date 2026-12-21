@@ -191,42 +191,41 @@
       const status = $("#accountStatus");
       $("#accountDangerZone").hidden = !state.user;
       if (state.user) {
-        status.textContent = "Signed in as " + (state.user.global_name || state.user.username);
-        button.textContent = "Sign out";
-        button.dataset.mode = "logout";
+        status.textContent = "Creator: " + (state.user.global_name || state.user.username);
+        button.textContent = "Change name";
+        button.dataset.mode = "rename";
       } else {
-        status.textContent = "Discord account required";
-        button.innerHTML = '<span class="discord-glyph">◉</span> Login with Discord';
-        button.dataset.mode = "login";
+        status.textContent = "Choose a display name to get started";
+        button.textContent = "Set display name";
+        button.dataset.mode = "create";
       }
     } catch {
       state.user = null;
       $("#accountStatus").textContent = "Account connection unavailable";
     }
   }
-  async function startLogin() {
+  async function setGuestName() {
+    const current = state.user?.username || "";
+    const name = window.prompt("Choose your creator name (2–32 characters):", current);
+    if (name === null) return;
+    const clean = name.trim();
+    if (clean.length < 2 || clean.length > 32) {
+      toast("Your display name must be 2–32 characters.");
+      return;
+    }
     try {
-      const status = await api("/auth/status");
-      if (!status.configured) {
-        toast("Discord sign-in is not configured yet. The editor still works locally.");
-        return;
-      }
-      window.location.assign(API + "/auth/discord");
+      const result = await api("/auth/guest", { method: "POST", body: JSON.stringify({ name: clean }) });
+      state.user = result.user;
+      await refreshMe();
+      await refreshLibrary();
+      toast("Your creator name is ready.");
     } catch (error) { toast(error.message); }
   }
   async function accountAction() {
-    if (!state.user) return startLogin();
-    try {
-      await api("/auth/logout", { method: "POST", body: "{}" });
-      state.user = null;
-      state.currentTemplateId = null;
-      await refreshMe();
-      toast("You have been signed out.");
-      showView("dashboard");
-    } catch (error) { toast(error.message); }
+    return setGuestName();
   }
   $("#discordLogin").addEventListener("click", accountAction);
-  $("#libraryLogin").addEventListener("click", startLogin);
+  $("#libraryLogin").addEventListener("click", setGuestName);
   $("#deleteAccount").addEventListener("click", async () => {
     if (!state.user) return;
     const confirmed = window.confirm("Delete your Nights account and all original templates? Imported copies owned by other users remain, but your creator attribution is removed. This cannot be undone.");
@@ -335,7 +334,7 @@
   }
   async function saveTemplate(visibility) {
     if (!state.user) {
-      toast("Sign in with Discord to sync templates to your library.");
+      toast("Choose a display name before saving templates.");
       return null;
     }
     const body = {
@@ -361,7 +360,7 @@
           author: $("#embedAuthor").value, url: $("#embedUrl").value,
           fields: state.fields, buttons: state.buttons
         }));
-        toast("Draft saved in this browser. Sign in later to sync it.");
+        toast("Draft saved in this browser. Choose a display name to sync it to your library.");
       } catch { toast("Browser storage is unavailable."); }
       return;
     }
