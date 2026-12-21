@@ -307,10 +307,6 @@
     event.preventDefault();
     importCode($("#templateCode").value);
   });
-  $("#tryDemoCode").addEventListener("click", () => {
-    $("#templateCode").value = "NIGHT-7K2P";
-    importCode("NIGHT-7K2P");
-  });
   $$(".filter-pill").forEach((button) => button.addEventListener("click", () => {
     $$(".filter-pill").forEach((pill) => pill.classList.toggle("selected", pill === button));
     state.filter = button.dataset.filter;
