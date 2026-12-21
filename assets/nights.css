@@ -45,3 +45,49 @@
 .community-card-foot .small-import{white-space:nowrap}
 .report-button{border:1px solid #ffffff18;background:transparent;color:#9e97ac;border-radius:6px;padding:7px 9px;font-size:9px}
 .report-button:hover{border-color:#d28c9b88;color:#f0b2bc}
+
+
+/* Discord server customization workspace */
+.server-connect-note{padding:14px 16px;margin:18px 0;border:1px solid #a78bfa2c;border-radius:10px;background:#a78bfa0b;color:#bcb4ce;font-size:11px;line-height:1.6}
+.server-connect-note.error{border-color:#d77c8b55;color:#e5aab3;background:#8f354610}
+.server-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.server-card{display:flex;align-items:center;gap:13px;text-align:left;padding:14px;border:1px solid #ffffff16;border-radius:12px;background:#14131e;color:#eee9fa;min-width:0;transition:.18s}
+.server-card:hover{border-color:#a78bfa77;background:#1b1828;transform:translateY(-2px)}
+.server-card img,.server-placeholder{width:44px;height:44px;border-radius:13px;object-fit:cover;flex:none}
+.server-placeholder{display:grid;place-items:center;background:linear-gradient(135deg,#514078,#242033);font:700 17px "Space Grotesk";color:#e7ddff}
+.server-card-copy{min-width:0;flex:1}
+.server-card-copy b,.server-card-copy small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.server-card-copy b{font-size:12px}
+.server-card-copy small{font-size:9px;color:#8f899e;margin-top:5px}
+.server-card-arrow{color:#bba8f7;font-size:16px}
+.server-empty{grid-column:1/-1;text-align:center;padding:35px;border:1px dashed #ffffff24;border-radius:12px;color:#d9d2e8}
+.server-empty p{font-size:11px;color:#938ca2}
+.server-editor{margin-top:24px;padding:22px;border:1px solid #ffffff16;border-radius:14px;background:#13121d}
+.server-editor[hidden],.server-grid[hidden]{display:none}
+.server-editor-heading{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:20px}
+.server-editor-heading h2{font:600 23px "Space Grotesk";margin:8px 0}
+.server-editor-heading .lead{font-size:11px}
+.server-message-form{margin-top:18px}
+.server-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.server-variable-help{margin-top:15px;color:#898398;font-size:10px;line-height:1.8}
+.server-variable-help code{display:inline-block;margin:2px;padding:3px 6px;border-radius:5px;background:#a78bfa16;color:#cdbdff}
+.server-save-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px;padding-top:16px;border-top:1px solid #ffffff12}
+.server-save-row span{font-size:10px;color:#aaa3b7}
+@media(max-width:720px){.server-grid,.server-form-grid{grid-template-columns:1fr}.server-editor{padding:15px}.server-editor-heading{align-items:flex-start;flex-direction:column}.server-save-row{align-items:flex-start;flex-direction:column}.server-save-row .solid-button{width:100%}}
+
+
+.server-live-preview{margin-top:22px;padding:16px;border:1px solid #ffffff12;border-radius:11px;background:#101018}
+.server-preview-message{display:flex;gap:10px;padding:12px;background:#292a31;border-radius:9px;color:#e6e7eb;font-family:Arial,sans-serif}
+.server-preview-bot{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;flex:none;background:linear-gradient(135deg,#a78bfa,#55408f);font-weight:700}
+.server-preview-body{min-width:0;flex:1;font-size:12px}
+.server-preview-body>b{font-size:12px}
+.server-preview-body>b small{font-size:8px;background:#5865f2;border-radius:3px;padding:2px 4px;margin-left:4px}
+.server-preview-body>p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;margin:8px 0;color:#dcdee2}
+.server-preview-embed{display:flex;gap:0;max-width:100%;border-radius:4px;background:#202127;overflow:hidden;border:1px solid #ffffff0b}
+.server-preview-embed>span{width:4px;flex:none;background:#9b83ff}
+.server-preview-embed>div{padding:12px;min-width:0}
+.server-preview-embed strong{display:block;color:#fff;font-size:13px;margin-bottom:7px}
+.server-preview-embed p{font-size:11px;line-height:1.5;color:#dcdee2;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.server-preview-embed small{display:block;color:#aeb0b7;font-size:9px;margin-top:14px}
+.server-preview-embed img{display:block;max-width:100%;max-height:180px;object-fit:contain;margin-top:10px;border-radius:4px}
+@media(max-width:720px){.server-live-preview{padding:11px}}

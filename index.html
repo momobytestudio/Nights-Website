@@ -19,11 +19,13 @@
       <button class="nav-link active" data-view="dashboard">Dashboard</button>
       <button class="nav-link" data-view="studio">Create Embed</button>
       <button class="nav-link" data-view="community">Community</button>
+      <button class="nav-link" data-view="servers">My servers</button>
     </nav>
     <div class="account-area">
       <a class="invite-button" href="https://discord.com/oauth2/authorize?client_id=1576131349553610784&amp;scope=bot%20applications.commands&amp;permissions=0" target="_blank" rel="noopener noreferrer">Invite Kona ↗</a>
-      <span class="auth-note" id="accountStatus">Choose a display name to get started</span>
-      <button class="discord-button" id="creatorProfile" type="button">Set display name</button>
+      <span class="auth-note" id="accountStatus">Connect your Discord account</span>
+      <button class="discord-button" id="creatorProfile" type="button">Connect Discord</button>
+      <button class="outline-button" id="disconnectDiscord" type="button" hidden>Disconnect</button>
     </div>
   </header>
 
@@ -45,8 +47,8 @@
     <section class="main-content">
       <section class="view active" id="view-dashboard">
         <div class="welcome-row">
-          <div><div class="eyebrow"><span class="pulse"></span> THE CREMBED WORKSPACE</div><h1>Make your embeds<br><span class="gradient-text">feel like yours.</span></h1><p class="lead">Create polished Discord embeds, keep your designs organized, and discover templates from the community.</p></div>
-          <div class="hero-orbit" aria-hidden="true"><div class="orbit-ring"></div><div class="orbit-card orbit-back"></div><div class="orbit-card orbit-front"><span class="orbit-spark">✦</span><b>CreMbed</b><small>DESIGN · SHARE · REUSE</small></div></div>
+          <div><div class="eyebrow"><span class="pulse"></span> CREATE EMBED WORKSPACE</div><h1>Make your embeds<br><span class="gradient-text">feel like yours.</span></h1><p class="lead">Create polished Discord embeds, keep your designs organized, and discover templates from the community.</p></div>
+          <div class="hero-orbit" aria-hidden="true"><div class="orbit-ring"></div><div class="orbit-card orbit-back"></div><div class="orbit-card orbit-front"><span class="orbit-spark">✦</span><b>Create Embed</b><small>DESIGN · SHARE · REUSE</small></div></div>
         </div>
         <div class="quick-actions">
           <button class="action-card action-primary" data-view="studio"><span class="action-icon">＋</span><span><b>Create an embed</b><small>Start with a blank canvas</small></span><span class="action-arrow">↗</span></button>
@@ -59,11 +61,11 @@
           <article class="template-card" data-template="announcement"><div class="template-art art-announcement"><span class="art-tag">ANNOUNCEMENT</span><div class="announce-star">✳</div><div class="art-lines"><i></i><i></i></div></div><div class="template-meta"><div><b>Signal Boost</b><small>Announcement · Starter template</small></div><span class="template-arrow">↗</span></div></article>
           <article class="template-card" data-template="ticket"><div class="template-art art-ticket"><span class="art-tag">SUPPORT</span><div class="ticket-shape">?</div><div class="art-lines"><i></i><i></i></div></div><div class="template-meta"><div><b>Support Desk</b><small>Ticket · Starter template</small></div><span class="template-arrow">↗</span></div></article>
         </div>
-        <div class="bottom-note"><span>✦</span><p><b>Your workspace, your rules.</b> Choose a display name to save designs and publish templates under your creator name.</p></div>
+        <div class="bottom-note"><span>✦</span><p><b>Your workspace, your rules.</b> Connect Discord to save designs and publish templates under your creator name.</p></div>
       </section>
 
       <section class="view" id="view-studio">
-        <div class="page-heading"><div><div class="eyebrow">CREMBED STUDIO</div><h1>Build your embed.</h1><p class="lead">Shape the message, fine-tune the details, and see your changes live.</p></div><button class="outline-button" id="saveDraft">Save draft <span>↓</span></button></div>
+        <div class="page-heading"><div><div class="eyebrow">CREATE EMBED STUDIO</div><h1>Build your embed.</h1><p class="lead">Shape the message, fine-tune the details, and see your changes live.</p></div><button class="outline-button" id="saveDraft">Save draft <span>↓</span></button></div>
         <div class="studio-layout">
           <div class="editor-panel">
             <div class="panel-heading"><div><b>Editor</b><small>MESSAGE CONTENT</small></div><span class="step-pill">01 / CONTENT</span></div>
@@ -90,6 +92,40 @@
         </div>
       </section>
 
+      <section class="view" id="view-servers">
+        <div class="page-heading"><div><div class="eyebrow">KONA SERVER SETTINGS</div><h1>Your servers.</h1><p class="lead">Choose a Discord server you manage, then customize the messages Kona sends there. Every server has independent settings.</p></div><button class="outline-button" id="refreshServers" type="button">↻ Refresh servers</button></div>
+        <div class="server-connect-note" id="serverConnectNote">Connect Discord to load the servers where you have Manage Server or Administrator permission.</div>
+        <div class="server-grid" id="serverGrid"></div>
+        <section class="server-editor" id="serverEditor" hidden>
+          <div class="server-editor-heading"><div><div class="eyebrow">SERVER MESSAGE DESIGN</div><h2 id="selectedServerName">Selected server</h2><p class="lead">These settings apply only to this Discord server.</p></div><button class="outline-button" id="backToServers" type="button">← All servers</button></div>
+          <label class="field-label" for="serverMessageType">Choose a Kona message</label>
+          <select class="field" id="serverMessageType">
+            <option value="welcome">Welcome message</option><option value="goodbye">Goodbye message</option><option value="boost">Boost announcement</option><option value="ticket">Ticket panel</option><option value="reaction_roles">Reaction-role panel</option>
+          </select>
+          <form id="serverMessageForm" class="server-message-form">
+            <div class="server-form-grid">
+              <div>
+                <label class="field-label" for="serverMessageContent">Message text</label><textarea class="field textarea" id="serverMessageContent" rows="3" maxlength="2000" placeholder="Hey {user}, welcome to {server}!"></textarea>
+                <label class="field-label" for="serverChannelId">Destination channel ID (optional)</label><input class="field" id="serverChannelId" inputmode="numeric" maxlength="20" placeholder="Discord channel ID">
+                <label class="inline-toggle"><input id="serverMessageEnabled" type="checkbox" checked> Enable this customized message</label>
+              </div>
+              <div>
+                <label class="field-label" for="serverEmbedTitle">Embed title</label><input class="field" id="serverEmbedTitle" maxlength="256" placeholder="Welcome aboard!">
+                <label class="field-label" for="serverEmbedDescription">Embed description</label><textarea class="field textarea" id="serverEmbedDescription" rows="4" maxlength="4000" placeholder="Your custom message..."></textarea>
+                <div class="field-row"><div><label class="field-label" for="serverEmbedColor">Embed color</label><input class="field" id="serverEmbedColor" type="color" value="#9B83FF"></div><div><label class="field-label" for="serverEmbedFooter">Footer</label><input class="field" id="serverEmbedFooter" maxlength="2048" placeholder="Powered by Kona"></div>
+              <div class="server-media-fields"><label class="field-label" for="serverEmbedImage">Image URL (HTTPS)</label><input class="field" id="serverEmbedImage" maxlength="2048" placeholder="https://..."><label class="field-label" for="serverEmbedThumbnail">Thumbnail URL (HTTPS)</label><input class="field" id="serverEmbedThumbnail" maxlength="2048" placeholder="https://..."><label class="inline-toggle"><input id="serverEmbedTimestamp" type="checkbox"> Include timestamp</label></div></div>
+              </div>
+            </div>
+            <div class="server-variable-help">Variables: <code>{user}</code> <code>{mention}</code> <code>{server}</code> <code>{membercount}</code> <code>{username}</code> <code>{ticket_channel}</code></div>
+            <div class="server-save-row"><span id="serverSaveStatus">Unsaved changes</span><button class="solid-button" type="submit">Save for this server</button></div>
+          </form>
+          <div class="server-live-preview">
+            <div class="preview-top"><span>LIVE DISCORD PREVIEW</span><span class="preview-status"><i></i> Updating</span></div>
+            <div class="server-preview-message"><div class="server-preview-bot">K</div><div class="server-preview-body"><b>Kona <small>APP</small></b><p id="serverPreviewContent"></p><div class="server-preview-embed"><span id="serverPreviewAccent"></span><div><strong id="serverPreviewTitle">Your embed title</strong><p id="serverPreviewDescription">Your embed description will appear here.</p><img id="serverPreviewImage" alt="" hidden><small id="serverPreviewFooter"></small></div></div></div></div>
+          </div>
+        </section>
+      </section>
+
       <section class="view" id="view-import">
         <div class="page-heading"><div><div class="eyebrow">TEMPLATE CODE</div><h1>Bring a design over.</h1><p class="lead">Enter a Create Embed code to load a complete community-made embed into your editor.</p></div></div>
         <div class="import-card"><div class="import-symbol">⌁</div><h2>Got a template code?</h2><p>Paste the short code shared by a creator. You'll get your own editable copy — the original stays untouched.</p><form id="importForm"><label class="field-label" for="templateCode">TEMPLATE CODE</label><div class="code-entry"><input id="templateCode" class="field" maxlength="24" placeholder="e.g. NIGHT-ABCD2345" autocomplete="off"><button class="solid-button" type="submit">Find template <span>→</span></button></div></form><div class="import-message" id="importMessage" role="status"></div><div class="import-example"><span>CODE FORMAT</span><span class="code-label">NIGHT-XXXXXXXX</span></div></div>
@@ -105,7 +141,7 @@
 
       <section class="view" id="view-my-templates">
         <div class="page-heading"><div><div class="eyebrow">YOUR LIBRARY</div><h1>My templates.</h1><p class="lead">Your saved designs will live here, ready to edit, duplicate, or share.</p></div><button class="solid-button" data-view="studio">＋ New embed</button></div>
-        <div id="myTemplatesList" class="community-grid"></div><div class="danger-zone" id="accountDangerZone" hidden><div><b>Delete your Create Embed account</b><p>This permanently removes your original templates and account data. Independent copies remain with neutral creator attribution.</p></div><button class="danger-button" type="button" id="deleteAccount">Delete account</button></div><div class="empty-state" id="libraryEmpty"><div class="empty-icon">▤</div><h2>Your library is waiting.</h2><p>Set a display name to save personal templates and keep your creations synced in this browser.</p><button class="outline-button" id="libraryLogin">Choose a display name</button><p class="guest-session-note">Guest profiles are tied to this browser session. Clearing cookies or switching devices can make your profile inaccessible.</p></div>
+        <div id="myTemplatesList" class="community-grid"></div><div class="danger-zone" id="accountDangerZone" hidden><div><b>Delete your Create Embed account</b><p>This permanently removes your original templates and account data. Independent copies remain with neutral creator attribution.</p></div><button class="danger-button" type="button" id="deleteAccount">Delete account</button></div><div class="empty-state" id="libraryEmpty"><div class="empty-icon">▤</div><h2>Your library is waiting.</h2><p>Connect Discord to save personal templates and keep your creations synced across devices.</p><button class="outline-button" id="libraryLogin">Connect Discord</button><p class="guest-session-note">Sign in with Discord to keep your templates associated with your account across devices.</p></div>
       </section>
     </section>
   </main>
@@ -131,5 +167,6 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="assets/nights.js"></script>
+  <script src="assets/server-dashboard.js"></script>
 </body>
 </html>

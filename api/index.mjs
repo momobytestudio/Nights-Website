@@ -1,5 +1,5 @@
 import pg from "pg";
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID, timingSafeEqual, createCipheriv, createDecipheriv } from "node:crypto";
 
 const pool = new pg.Pool({
   connectionString: process.env.DATABASE_URL,
@@ -65,9 +65,9 @@ async function readBody(request) {
 }
 function validEmbed(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  const allowed = new Set(["title", "description", "footer", "color", "author", "url", "fields", "buttons"]);
+  const allowed = new Set(["title", "description", "footer", "color", "author", "url", "image", "thumbnail", "timestamp", "fields", "buttons"]);
   if (Object.keys(value).some((key) => !allowed.has(key))) return null;
-  if (["title", "description", "footer", "color", "author", "url"].some((key) => value[key] !== undefined && typeof value[key] !== "string")) return null;
+  if (["title", "description", "footer", "color", "author", "url", "image", "thumbnail"].some((key) => value[key] !== undefined && typeof value[key] !== "string")) return null;
   if (value.fields !== undefined && !Array.isArray(value.fields)) return null;
   if (value.buttons !== undefined && !Array.isArray(value.buttons)) return null;
   const title = typeof value.title === "string" ? value.title.trim() : "";
@@ -75,15 +75,19 @@ function validEmbed(value) {
   const footer = typeof value.footer === "string" ? value.footer : "";
   const author = typeof value.author === "string" ? value.author.trim() : "";
   const url = typeof value.url === "string" ? value.url.trim() : "";
+  const image = typeof value.image === "string" ? value.image.trim() : "";
+  const thumbnail = typeof value.thumbnail === "string" ? value.thumbnail.trim() : "";
+  const timestamp = value.timestamp === true;
   const color = typeof value.color === "string" ? value.color : "#9B83FF";
   const fields = Array.isArray(value.fields) ? value.fields : [];
   const buttons = Array.isArray(value.buttons) ? value.buttons : [];
-  if (title.length > 256 || description.length > 4000 || footer.length > 2048 || author.length > 256 || url.length > 2048) return null;
+  if (title.length > 256 || description.length > 4000 || footer.length > 2048 || author.length > 256 || url.length > 2048 || image.length > 2048 || thumbnail.length > 2048) return null;
   if (!/^#[0-9a-fA-F]{6}$/.test(color) || fields.length > 25 || buttons.length > 5) return null;
-  if (url) {
-    try { const parsed = new URL(url); if (parsed.protocol !== "https:" || parsed.username || parsed.password) return null; }
+  for (const target of [url, image, thumbnail].filter(Boolean)) {
+    try { const parsed = new URL(target); if (parsed.protocol !== "https:" || parsed.username || parsed.password) return null; }
     catch { return null; }
   }
+  if (value.timestamp !== undefined && typeof value.timestamp !== "boolean") return null;
   const cleanFields = [];
   for (const field of fields) {
     if (!field || typeof field !== "object" || Array.isArray(field)) return null;
@@ -117,6 +121,9 @@ function validEmbed(value) {
     color: color.toUpperCase(),
     author,
     url,
+    image,
+    thumbnail,
+    timestamp,
     fields: cleanFields,
     buttons: cleanButtons
   };
@@ -159,7 +166,7 @@ async function currentUser(request) {
   const token = cookieValue(request, COOKIE_NAME);
   if (!token || token.length < 32) return null;
   const result = await pool.query(
-    "SELECT u.discord_user_id, u.username, u.global_name, u.avatar_hash FROM sessions s JOIN users u ON u.discord_user_id = s.user_id WHERE s.token_hash = $1 AND s.expires_at > now()",
+    "SELECT u.discord_user_id, u.discord_account_id, u.username, u.global_name, u.avatar_hash, u.managed_guilds FROM sessions s JOIN users u ON u.discord_user_id = s.user_id WHERE s.token_hash = $1 AND s.expires_at > now()",
     [sha256(token)]
   );
   if (!result.rowCount) return null;
@@ -171,7 +178,9 @@ function publicUser(row) {
     id: row.discord_user_id,
     username: row.username,
     global_name: row.global_name,
-    avatar: row.avatar_hash
+    avatar: row.avatar_hash,
+    discord_connected: Boolean(row.discord_account_id),
+    guilds: Array.isArray(row.managed_guilds) ? row.managed_guilds : []
   };
 }
 function templateDto(row) {
@@ -200,9 +209,94 @@ const TEMPLATE_SELECT =
   "FROM templates t LEFT JOIN users u ON u.discord_user_id = t.owner_id ";
 async function requireUser(request) {
   const user = await currentUser(request);
-  if (!user) return { error: fail(request, 401, "authentication_required", "Choose a display name to continue.") };
+  if (!user) return { error: fail(request, 401, "authentication_required", "Sign in with Discord to continue.") };
   return { user };
 }
+
+function randomInternalUserId() {
+  return String((randomBytes(9).readBigUInt64BE(0) % 900000000000000000n) + 100000000000000000n);
+}
+function validMessageConfig(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const allowedTypes = new Set(["welcome", "goodbye", "boost", "ticket", "reaction_roles"]);
+  if (!allowedTypes.has(value.type)) return null;
+  const payload = validEmbed(value.embed);
+  if (!payload) return null;
+  const content = typeof value.content === "string" ? value.content : "";
+  if (content.length > 2000) return null;
+  const allowedVariables = new Set(["{user}", "{mention}", "{server}", "{membercount}", "{username}", "{ticket_channel}"]);
+  const text = content + JSON.stringify(payload);
+  const variables = [...text.matchAll(/\{[a-z_]+\}/g)].map((match) => match[0]);
+  if (variables.some((token) => !allowedVariables.has(token))) return null;
+  const channelId = value.channel_id == null ? null : String(value.channel_id);
+  if (channelId && !/^\d{17,20}$/.test(channelId)) return null;
+  return { version: 1, type: value.type, enabled: value.enabled !== false, channel_id: channelId, content, embed: payload };
+}
+function oauthEncryptionKey() {
+  const key = Buffer.from(process.env.DISCORD_TOKEN_ENCRYPTION_KEY || "", "base64");
+  if (key.length !== 32) throw new Error("Discord token encryption is not configured.");
+  return key;
+}
+function encryptOAuthToken(value) {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", oauthEncryptionKey(), iv);
+  const encrypted = Buffer.concat([cipher.update(JSON.stringify(value), "utf8"), cipher.final()]);
+  return [iv.toString("base64url"), cipher.getAuthTag().toString("base64url"), encrypted.toString("base64url")].join(".");
+}
+function decryptOAuthToken(value) {
+  const [iv, tag, encrypted] = String(value || "").split(".");
+  if (!iv || !tag || !encrypted) throw new Error("Stored Discord authorization is invalid.");
+  const decipher = createDecipheriv("aes-256-gcm", oauthEncryptionKey(), Buffer.from(iv, "base64url"));
+  decipher.setAuthTag(Buffer.from(tag, "base64url"));
+  return JSON.parse(Buffer.concat([decipher.update(Buffer.from(encrypted, "base64url")), decipher.final()]).toString("utf8"));
+}
+async function refreshManagedGuilds(userId) {
+  const stored = await pool.query("SELECT discord_oauth_token,discord_token_expires_at FROM users WHERE discord_user_id=$1", [userId]);
+  if (!stored.rowCount || !stored.rows[0].discord_oauth_token) throw Object.assign(new Error("Reconnect Discord to refresh your server permissions."), { status: 401 });
+  let token = decryptOAuthToken(stored.rows[0].discord_oauth_token);
+  let expiresAt = new Date(stored.rows[0].discord_token_expires_at || 0);
+  if (!Number.isFinite(expiresAt.getTime()) || expiresAt.getTime() < Date.now() + 60000) {
+    const refreshed = await fetch("https://discord.com/api/oauth2/token", {
+      method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: process.env.DISCORD_CLIENT_ID || "",
+        client_secret: process.env.DISCORD_CLIENT_SECRET || "",
+        grant_type: "refresh_token",
+        refresh_token: token.refresh_token || ""
+      })
+    });
+    if (!refreshed.ok) throw Object.assign(new Error("Reconnect Discord to refresh your server permissions."), { status: 401 });
+    const next = await refreshed.json();
+    token = { access_token: next.access_token, refresh_token: next.refresh_token || token.refresh_token };
+    expiresAt = new Date(Date.now() + Number(next.expires_in || 0) * 1000);
+    await pool.query("UPDATE users SET discord_oauth_token=$1,discord_token_expires_at=$2,updated_at=now() WHERE discord_user_id=$3",
+      [encryptOAuthToken(token), expiresAt, userId]);
+  }
+  const response = await fetch("https://discord.com/api/users/@me/guilds", { headers: { authorization: "Bearer " + token.access_token } });
+  if (!response.ok) throw Object.assign(new Error("Reconnect Discord to refresh your server permissions."), { status: 401 });
+  const rows = await response.json();
+  const guilds = rows.filter((guild) => {
+    try {
+      const permissions = BigInt(guild.permissions || "0");
+      return guild.owner === true || (permissions & 0x8n) !== 0n || (permissions & 0x20n) !== 0n;
+    } catch { return false; }
+  }).slice(0, 250).map((guild) => ({
+    id: String(guild.id), name: String(guild.name || "Unknown server").slice(0, 100),
+    icon: guild.icon || null, owner: guild.owner === true, permissions: String(guild.permissions || "0")
+  }));
+  await pool.query("UPDATE users SET managed_guilds=$1::jsonb,updated_at=now() WHERE discord_user_id=$2", [JSON.stringify(guilds), userId]);
+  return guilds;
+}
+async function hasGuildManagePermission(user, guildId) {
+  if (!user?.discord_account_id || !Array.isArray(user.managed_guilds)) return false;
+  const guild = user.managed_guilds.find((item) => item.id === guildId);
+  if (!guild) return false;
+  try {
+    const permissions = BigInt(guild.permissions || "0");
+    return guild.owner === true || (permissions & 0x8n) !== 0n || (permissions & 0x20n) !== 0n;
+  } catch { return false; }
+}
+
 function normalizeCode(code) {
   return String(code || "").trim().toUpperCase();
 }
@@ -240,44 +334,213 @@ export default {
     }
 
     try {
+
+      if (method === "GET" && path === "/auth/discord") {
+        const clientId = process.env.DISCORD_CLIENT_ID;
+        const redirectUri = process.env.DISCORD_REDIRECT_URI;
+        if (!clientId || !process.env.DISCORD_CLIENT_SECRET || !redirectUri) {
+          return fail(request, 503, "oauth_not_configured", "Discord sign-in is not configured yet.");
+        }
+        const state = randomToken(32);
+        const guestToken = cookieValue(request, COOKIE_NAME);
+        let guestUserId = null;
+        if (guestToken && guestToken.length >= 32) {
+          const existing = await pool.query("SELECT user_id FROM sessions WHERE token_hash=$1 AND expires_at>now()", [sha256(guestToken)]);
+          if (existing.rowCount) guestUserId = existing.rows[0].user_id;
+        }
+        await pool.query("INSERT INTO create_embed_oauth_states (state_hash, guest_user_id, expires_at) VALUES ($1,$2,now()+interval '10 minutes')", [sha256(state), guestUserId]);
+        const authorize = new URL("https://discord.com/oauth2/authorize");
+        authorize.searchParams.set("client_id", clientId);
+        authorize.searchParams.set("redirect_uri", redirectUri);
+        authorize.searchParams.set("response_type", "code");
+        authorize.searchParams.set("scope", "identify guilds");
+        authorize.searchParams.set("state", state);
+        return new Response(null, { status: 302, headers: {
+          location: authorize.toString(),
+          "set-cookie": cookie("__Host-create_embed_oauth_state", state, 600),
+          "cache-control": "no-store"
+        } });
+      }
+
+      if (method === "GET" && path === "/auth/discord/callback") {
+        const code = url.searchParams.get("code");
+        const state = url.searchParams.get("state");
+        if (!code || !state || state.length > 256) return new Response(null, { status: 302, headers: { location: APP_ORIGIN + "/?oauth=failed" } });
+        const stateCookie = cookieValue(request, "__Host-create_embed_oauth_state");
+        if (!stateCookie || stateCookie !== state) return new Response(null, { status: 302, headers: { location: APP_ORIGIN + "/?oauth=invalid_state", "set-cookie": cookie("__Host-create_embed_oauth_state", "", 0) } });
+        const stateRow = await pool.query("DELETE FROM create_embed_oauth_states WHERE state_hash=$1 AND expires_at>now() RETURNING guest_user_id", [sha256(state)]);
+        if (!stateRow.rowCount) return new Response(null, { status: 302, headers: { location: APP_ORIGIN + "/?oauth=invalid_state", "set-cookie": cookie("__Host-create_embed_oauth_state", "", 0) } });
+        const tokenResponse = await fetch("https://discord.com/api/oauth2/token", {
+          method: "POST",
+          headers: { "content-type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({
+            client_id: process.env.DISCORD_CLIENT_ID || "",
+            client_secret: process.env.DISCORD_CLIENT_SECRET || "",
+            grant_type: "authorization_code",
+            code,
+            redirect_uri: process.env.DISCORD_REDIRECT_URI || ""
+          })
+        });
+        if (!tokenResponse.ok) throw new Error("Discord OAuth token exchange failed.");
+        const tokenData = await tokenResponse.json();
+        const discordHeaders = { authorization: "Bearer " + tokenData.access_token };
+        const [profileResponse, guildsResponse] = await Promise.all([
+          fetch("https://discord.com/api/users/@me", { headers: discordHeaders }),
+          fetch("https://discord.com/api/users/@me/guilds", { headers: discordHeaders })
+        ]);
+        if (!profileResponse.ok || !guildsResponse.ok) throw new Error("Discord account information could not be loaded.");
+        const profile = await profileResponse.json();
+        const guildRows = await guildsResponse.json();
+        if (!/^\d{17,20}$/.test(String(profile.id))) throw new Error("Discord returned an invalid account identifier.");
+        const managedGuilds = guildRows.filter((guild) => {
+          try {
+            const permissions = BigInt(guild.permissions || "0");
+            return guild.owner === true || (permissions & 0x8n) !== 0n || (permissions & 0x20n) !== 0n;
+          } catch { return false; }
+        }).slice(0, 250).map((guild) => ({
+          id: String(guild.id), name: String(guild.name || "Unknown server").slice(0, 100),
+          icon: guild.icon || null, owner: guild.owner === true, permissions: String(guild.permissions || "0")
+        }));
+        const avatar = profile.avatar || null;
+        const encryptedOAuthToken = encryptOAuthToken({ access_token: tokenData.access_token, refresh_token: tokenData.refresh_token });
+        const oauthExpiresAt = new Date(Date.now() + Number(tokenData.expires_in || 0) * 1000);
+        const username = String(profile.username || "Discord user").slice(0, 32);
+        const globalName = String(profile.global_name || profile.username || "Discord user").slice(0, 64);
+        const client = await pool.connect();
+        let userId;
+        try {
+          await client.query("BEGIN");
+          const linked = await client.query("SELECT discord_user_id FROM users WHERE discord_account_id=$1 FOR UPDATE", [String(profile.id)]);
+          if (linked.rowCount) {
+            userId = linked.rows[0].discord_user_id;
+            const guestId = stateRow.rows[0].guest_user_id;
+            if (guestId && guestId !== userId) {
+              await client.query("UPDATE templates SET owner_id=$1 WHERE owner_id=$2", [userId, guestId]);
+              await client.query("UPDATE templates SET source_creator_id=$1 WHERE source_creator_id=$2", [userId, guestId]);
+              await client.query("DELETE FROM template_likes old_like USING template_likes keep_like WHERE old_like.user_id=$2 AND keep_like.user_id=$1 AND old_like.template_id=keep_like.template_id", [userId, guestId]);
+              await client.query("UPDATE template_likes SET user_id=$1 WHERE user_id=$2", [userId, guestId]);
+              await client.query("DELETE FROM template_reports old_report USING template_reports keep_report WHERE old_report.reporter_id=$2 AND keep_report.reporter_id=$1 AND old_report.template_id=keep_report.template_id", [userId, guestId]);
+              await client.query("UPDATE template_reports SET reporter_id=$1 WHERE reporter_id=$2", [userId, guestId]);
+              await client.query("DELETE FROM users WHERE discord_user_id=$1", [guestId]);
+            }
+          } else if (stateRow.rows[0].guest_user_id) {
+            userId = stateRow.rows[0].guest_user_id;
+            await client.query("UPDATE users SET discord_account_id=$1,username=$2,global_name=$3,avatar_hash=$4,managed_guilds=$5::jsonb,discord_oauth_token=$6,discord_token_expires_at=$7,updated_at=now() WHERE discord_user_id=$8",
+              [String(profile.id), username, globalName, avatar, JSON.stringify(managedGuilds), encryptedOAuthToken, oauthExpiresAt, userId]);
+          } else {
+            userId = randomInternalUserId();
+            await client.query("INSERT INTO users (discord_user_id,discord_account_id,username,global_name,avatar_hash,managed_guilds,discord_oauth_token,discord_token_expires_at) VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7,$8)",
+              [userId, String(profile.id), username, globalName, avatar, JSON.stringify(managedGuilds), encryptedOAuthToken, oauthExpiresAt]);
+          }
+          await client.query("UPDATE users SET discord_account_id=$1,username=$2,global_name=$3,avatar_hash=$4,managed_guilds=$5::jsonb,discord_oauth_token=$6,discord_token_expires_at=$7,updated_at=now() WHERE discord_user_id=$8",
+            [String(profile.id), username, globalName, avatar, JSON.stringify(managedGuilds), encryptedOAuthToken, oauthExpiresAt, userId]);
+          await client.query("COMMIT");
+        } catch (error) { await client.query("ROLLBACK").catch(() => {}); throw error; }
+        finally { client.release(); }
+        const sessionToken = randomToken(48);
+        await pool.query("INSERT INTO sessions (user_id,token_hash,expires_at) VALUES ($1,$2,now()+interval '30 days')", [userId, sha256(sessionToken)]);
+        return new Response(null, { status: 302, headers: {
+          location: APP_ORIGIN + "/?view=servers&oauth=success",
+          "set-cookie": cookie(COOKIE_NAME, sessionToken, SESSION_DAYS * 86400),
+          "cache-control": "no-store"
+        }});
+      }
+
+
+      if (method === "POST" && path === "/internal/kona/presence") {
+        const expected = process.env.KONA_INTEGRATION_KEY;
+        const supplied = request.headers.get("x-kona-integration-key") || "";
+        if (!expected || supplied.length !== expected.length || !timingSafeEqual(Buffer.from(supplied), Buffer.from(expected))) {
+          return fail(request, 401, "integration_unauthorized", "Kona integration authentication failed.");
+        }
+        const body = await readBody(request);
+        if (!Array.isArray(body.guild_ids) || body.guild_ids.length > 5000 ||
+            body.guild_ids.some((id) => typeof id !== "string" || !/^\d{17,20}$/.test(id))) {
+          return fail(request, 400, "invalid_guild_list", "Provide a valid list of Discord server IDs.");
+        }
+        if (body.guild_ids.length) {
+          await pool.query(
+            "INSERT INTO kona_guild_presence (guild_id,last_seen_at,updated_at) SELECT id,now(),now() FROM unnest($1::text[]) AS id ON CONFLICT (guild_id) DO UPDATE SET last_seen_at=now(),updated_at=now()",
+            [body.guild_ids]
+          );
+        }
+        return json(request, { ok: true, tracked: body.guild_ids.length });
+      }
+
+      if (method === "GET" && path === "/api/guilds") {
+        const auth = await requireUser(request); if (auth.error) return auth.error;
+        if (!auth.user.discord_account_id) return fail(request, 403, "discord_required", "Connect a Discord account to manage servers.");
+        const guilds = await refreshManagedGuilds(auth.user.discord_user_id);
+        const presence = await pool.query("SELECT guild_id FROM kona_guild_presence WHERE last_seen_at > now() - interval '3 minutes'");
+        const onlineGuilds = new Set(presence.rows.map((row) => row.guild_id));
+        return json(request, { guilds: guilds.map((guild) => ({ ...guild, kona_installed: onlineGuilds.has(guild.id) })) });
+      }
+
+      const guildConfigMatch = path.match(/^\/api\/guilds\/(\d{17,20})\/messages\/([a-z_]+)$/);
+      if (guildConfigMatch && (method === "GET" || method === "PUT")) {
+        const auth = await requireUser(request); if (auth.error) return auth.error;
+        const [, guildId, messageType] = guildConfigMatch;
+        auth.user.managed_guilds = await refreshManagedGuilds(auth.user.discord_user_id);
+        if (!await hasGuildManagePermission(auth.user, guildId)) return fail(request, 403, "guild_permission_required", "You need Manage Server or Administrator permission for this server.");
+        const botPresence = await pool.query("SELECT 1 FROM kona_guild_presence WHERE guild_id=$1 AND last_seen_at > now() - interval '3 minutes'", [guildId]);
+        if (!botPresence.rowCount) return fail(request, 409, "kona_not_installed", "Kona is not currently detected in this server. Invite Kona and try again.");
+        if (!["welcome", "goodbye", "boost", "ticket", "reaction_roles"].includes(messageType)) return fail(request, 400, "invalid_message_type", "That message type is not supported.");
+        if (method === "GET") {
+          const result = await pool.query("SELECT config,version,updated_at FROM guild_message_configs WHERE guild_id=$1 AND message_type=$2", [guildId, messageType]);
+          return json(request, { config: result.rows[0]?.config || null, version: result.rows[0]?.version || 0, updated_at: result.rows[0]?.updated_at || null });
+        }
+        if (!(await rateLimit(request, "guild_message_save", auth.user.discord_user_id, 120, 3600))) return fail(request, 429, "rate_limited", "Too many configuration changes. Please try again later.");
+        const body = await readBody(request);
+        const config = validMessageConfig({ ...body, type: messageType });
+        if (!config) return fail(request, 400, "invalid_message_config", "Check the message text, embed fields, links, and supported variables.");
+        const saved = await pool.query(
+          "INSERT INTO guild_message_configs (guild_id,message_type,config,updated_by) VALUES ($1,$2,$3::jsonb,$4) ON CONFLICT (guild_id,message_type) DO UPDATE SET config=EXCLUDED.config,version=guild_message_configs.version+1,updated_by=EXCLUDED.updated_by,updated_at=now() RETURNING config,version,updated_at",
+          [guildId, messageType, JSON.stringify(config), auth.user.discord_user_id]
+        );
+        return json(request, { ...saved.rows[0], ok: true });
+      }
+
+      if (method === "GET" && path.startsWith("/internal/kona/guilds/")) {
+        const expected = process.env.KONA_INTEGRATION_KEY;
+        const supplied = request.headers.get("x-kona-integration-key") || "";
+        if (!expected || supplied.length !== expected.length || !expected || !timingSafeEqual(Buffer.from(supplied), Buffer.from(expected))) {
+          return fail(request, 401, "integration_unauthorized", "Kona integration authentication failed.");
+        }
+        const parts = path.split("/");
+        const guildId = parts[4], messageType = parts[6];
+        if (!/^\d{17,20}$/.test(guildId || "") || !["welcome", "goodbye", "boost", "ticket", "reaction_roles"].includes(messageType || "")) return fail(request, 400, "invalid_request", "Invalid server or message type.");
+        const result = await pool.query("SELECT config,version,updated_at FROM guild_message_configs WHERE guild_id=$1 AND message_type=$2", [guildId, messageType]);
+        return json(request, { config: result.rows[0]?.config || null, version: result.rows[0]?.version || 0, updated_at: result.rows[0]?.updated_at || null });
+      }
+
       if (method === "GET" && path === "/health") {
         await pool.query("SELECT 1");
         return json(request, { ok: true, service: "nights-crembed-api", database: "connected", version: 3 });
       }
 
       if (method === "POST" && path === "/auth/guest") {
-        if (!(await rateLimit(request, "guest_start", null, 20, 3600))) return fail(request, 429, "rate_limited", "Please wait before trying again.");
-        const body = await readBody(request);
-        const name = typeof body.name === "string" ? body.name.trim() : "";
-        if (name.length < 2 || name.length > 32 || /[\u0000-\u001f\u007f]/.test(name)) {
-          return fail(request, 400, "invalid_display_name", "Display names must be 2–32 characters and cannot contain control characters.");
+        return fail(request, 410, "discord_login_required", "Guest account creation is no longer available. Sign in with Discord to continue.");
+      }
+
+      if (method === "POST" && path === "/auth/discord/disconnect") {
+        const auth = await requireUser(request); if (auth.error) return auth.error;
+        const stored = await pool.query("SELECT discord_oauth_token FROM users WHERE discord_user_id=$1", [auth.user.discord_user_id]);
+        if (stored.rows[0]?.discord_oauth_token) {
+          try {
+            const token = decryptOAuthToken(stored.rows[0].discord_oauth_token);
+            await fetch("https://discord.com/api/oauth2/token/revoke", {
+              method: "POST",
+              headers: { "content-type": "application/x-www-form-urlencoded" },
+              body: new URLSearchParams({
+                client_id: process.env.DISCORD_CLIENT_ID || "",
+                client_secret: process.env.DISCORD_CLIENT_SECRET || "",
+                token: token.refresh_token || token.access_token || ""
+              })
+            });
+          } catch (error) { console.warn("Discord OAuth revocation failed", error?.message || String(error)); }
         }
-        const existingToken = cookieValue(request, COOKIE_NAME);
-        let userId = null;
-        if (existingToken && existingToken.length >= 32) {
-          const existing = await pool.query(
-            "SELECT u.discord_user_id FROM sessions s JOIN users u ON u.discord_user_id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>now()",
-            [sha256(existingToken)]
-          );
-          if (existing.rowCount) userId = existing.rows[0].discord_user_id;
-        }
-        if (userId) {
-          await pool.query("UPDATE users SET username=$1, global_name=$1, updated_at=now() WHERE discord_user_id=$2", [name, userId]);
-          return json(request, { user: { id: userId, username: name, global_name: name, avatar: null } });
-        }
-        userId = String((randomBytes(9).readBigUInt64BE(0) % 900000000000000000n) + 100000000000000000n);
-        await pool.query(
-          "INSERT INTO users (discord_user_id, username, global_name, avatar_hash) VALUES ($1,$2,$2,NULL)",
-          [userId, name]
-        );
-        const sessionToken = randomToken(48);
-        await pool.query(
-          "INSERT INTO sessions (user_id, token_hash, expires_at) VALUES ($1,$2,now() + interval '30 days')",
-          [userId, sha256(sessionToken)]
-        );
-        return json(request, { user: { id: userId, username: name, global_name: name, avatar: null } }, 201, {
-          "set-cookie": cookie(COOKIE_NAME, sessionToken, SESSION_DAYS * 86400)
-        });
+        await pool.query("UPDATE users SET discord_account_id=NULL,managed_guilds='[]'::jsonb,discord_oauth_token=NULL,discord_token_expires_at=NULL,updated_at=now() WHERE discord_user_id=$1", [auth.user.discord_user_id]);
+        return json(request, { ok: true, message: "Discord disconnected. Your templates and server configurations were kept." });
       }
 
       if (method === "POST" && path === "/auth/logout") {

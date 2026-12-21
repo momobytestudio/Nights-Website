@@ -134,7 +134,7 @@
   });
 
   function showView(name) {
-    const views = ["dashboard", "studio", "community", "import", "my-templates"];
+    const views = ["dashboard", "studio", "community", "import", "my-templates", "servers"];
     if (!views.includes(name)) name = "dashboard";
     $$(".view").forEach((view) => view.classList.toggle("active", view.id === "view-" + name));
     $$("[data-view]").forEach((button) => button.classList.toggle("active", button.dataset.view === name));
@@ -190,13 +190,14 @@
       const button = $("#creatorProfile");
       const status = $("#accountStatus");
       $("#accountDangerZone").hidden = !state.user;
+      $("#disconnectDiscord").hidden = !state.user?.discord_connected;
       if (state.user) {
-        status.textContent = "Creator: " + (state.user.global_name || state.user.username);
-        button.textContent = "Change name";
+        status.textContent = state.user.discord_connected ? "Discord: " + (state.user.global_name || state.user.username) : "Connect Discord to manage servers";
+        button.textContent = state.user.discord_connected ? "Discord connected" : "Connect Discord";
         button.dataset.mode = "rename";
       } else {
-        status.textContent = "Choose a display name to get started";
-        button.textContent = "Set display name";
+        status.textContent = "Connect your Discord account";
+        button.textContent = "Connect Discord";
         button.dataset.mode = "create";
       }
     } catch {
@@ -204,31 +205,22 @@
       $("#accountStatus").textContent = "Account connection unavailable";
     }
   }
-  async function setGuestName() {
-    const current = state.user?.username || "";
-    const name = window.prompt("Choose your creator name (2–32 characters):", current);
-    if (name === null) return;
-    const clean = name.trim();
-    if (clean.length < 2 || clean.length > 32) {
-      toast("Your display name must be 2–32 characters.");
-      return;
-    }
-    try {
-      const result = await api("/auth/guest", { method: "POST", body: JSON.stringify({ name: clean }) });
-      state.user = result.user;
-      await refreshMe();
-      if (!state.user) {
-        toast("Your browser did not keep the guest session cookie. Check cross-site cookie settings and try again.");
-        return;
-      }
-      await refreshLibrary();
-      toast("Your creator name is ready.");
-    } catch (error) { toast(error.message); }
+  function setGuestName() {
+    window.location.assign(API + "/auth/discord");
   }
-  async function accountAction() {
-    return setGuestName();
+  function accountAction() {
+    window.location.assign(API + "/auth/discord");
   }
   $("#creatorProfile").addEventListener("click", accountAction);
+  $("#disconnectDiscord").addEventListener("click", async () => {
+    if (!state.user?.discord_connected) return;
+    if (!window.confirm("Disconnect Discord? Your templates and saved server configurations will be kept, but you will need to reconnect to manage servers.")) return;
+    try {
+      await api("/auth/discord/disconnect", { method: "POST", body: "{}" });
+      await refreshMe();
+      toast("Discord disconnected. Your templates were kept.");
+    } catch (error) { toast(error.message); }
+  });
   $("#libraryLogin").addEventListener("click", setGuestName);
   $("#deleteAccount").addEventListener("click", async () => {
     if (!state.user) return;
@@ -276,7 +268,7 @@
         : '<div class="empty-state"><div class="empty-icon">✳</div><h2>The gallery is getting ready.</h2><p>There are no public templates here yet. Create an embed and publish it to be the first.</p><button class="outline-button" data-view="studio">Create a template ↗</button></div>';
       $$("[data-import-id]", grid).forEach((button) => button.addEventListener("click", () => importTemplate(button.dataset.importId)));
       $$("[data-like-id]", grid).forEach((button) => button.addEventListener("click", async () => {
-        if (!state.user) { toast("Choose a display name to like templates."); return setGuestName(); }
+        if (!state.user) { toast("Connect Discord to like templates."); return setGuestName(); }
         try {
           const result = await api("/api/templates/" + encodeURIComponent(button.dataset.likeId) + "/like", { method: "POST", body: "{}" });
           button.textContent = (result.liked ? "♥ " : "♡ ") + result.likes;
@@ -284,7 +276,7 @@
         } catch (error) { toast(error.message); }
       }));
       $$("[data-report-id]", grid).forEach((button) => button.addEventListener("click", () => {
-        if (!state.user) { toast("Choose a display name to report a template."); return setGuestName(); }
+        if (!state.user) { toast("Connect Discord to report a template."); return setGuestName(); }
         state.reportingTemplateId = button.dataset.reportId;
         $("#reportDialog").showModal();
       }));
@@ -338,7 +330,7 @@
   }
   async function saveTemplate(visibility) {
     if (!state.user) {
-      toast("Choose a display name before saving templates.");
+      toast("Connect Discord to save templates.");
       return null;
     }
     const body = {
@@ -364,7 +356,7 @@
           author: $("#embedAuthor").value, url: $("#embedUrl").value,
           fields: state.fields, buttons: state.buttons
         }));
-        toast("Draft saved in this browser. Choose a display name to sync it to your library.");
+        toast("Draft saved in this browser. Connect Discord to sync it to your library.");
       } catch { toast("Browser storage is unavailable."); }
       return;
     }
@@ -375,7 +367,7 @@
     } catch (error) { toast(error.message); }
   });
   $("#publishTemplate").addEventListener("click", async () => {
-    if (!state.user) { toast("Choose a display name before publishing."); return setGuestName(); }
+    if (!state.user) { toast("Connect Discord before publishing."); return setGuestName(); }
     try {
       const visibility = $("#templateVisibility").value === "private" ? "public" : $("#templateVisibility").value;
       const template = await saveTemplate(visibility);
@@ -400,9 +392,9 @@
       if (!state.user) {
         state.pendingImport = normalized;
         localStorage.setItem("nights-pending-import", normalized);
-        $("#importMessage").textContent = "Found " + preview.template.title + ". Choose a display name to create your own editable copy.";
+        $("#importMessage").textContent = "Found " + preview.template.title + ". Connect Discord to create your own editable copy.";
         $("#importMessage").style.color = "#d6c5ff";
-        toast("Choose a display name to import it.");
+        toast("Connect Discord to import it.");
         return;
       }
       const result = await api("/api/templates/code/" + encodeURIComponent(normalized) + "/import", { method: "POST", body: "{}" });
@@ -418,7 +410,7 @@
   }
   async function importTemplate(id) {
     if (!state.user) {
-      toast("Choose a display name to import community templates.");
+      toast("Connect Discord to import community templates.");
       return setGuestName();
     }
     try {
