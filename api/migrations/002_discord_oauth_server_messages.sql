@@ -30,3 +30,11 @@ CREATE INDEX IF NOT EXISTS guild_message_configs_updated_idx
   ON guild_message_configs (updated_at DESC);
 
 DELETE FROM create_embed_oauth_states WHERE expires_at <= now();
+
+CREATE TABLE IF NOT EXISTS kona_guild_presence (
+  guild_id text PRIMARY KEY CHECK (guild_id ~ '^[0-9]{17,20}$'),
+  last_seen_at timestamptz NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS kona_guild_presence_last_seen_idx
+  ON kona_guild_presence (last_seen_at DESC);
