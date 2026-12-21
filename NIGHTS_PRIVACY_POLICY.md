@@ -25,7 +25,7 @@ We do not sell personal information.
 
 ## 3. Authentication and providers
 
-Nights does not use Discord OAuth or require a Discord login. You create a guest creator profile by choosing a display name. Your display name is not proof of identity and another person may choose the same name. Nights issues a random session token and stores only its hash. Guest profiles currently have no password, email, or cross-device recovery. If you clear the relevant browser cookies, lose the session, or switch browsers/devices, you may permanently lose access to that profile and its private templates.
+Nights does not use Discord OAuth or require a Discord login. You create a guest creator profile by choosing a display name. Your display name is not proof of identity and another person may choose the same name. Nights issues a random session token and stores only its hash. Guest profiles currently have no password, email, or cross-device recovery. Some browser privacy settings block cross-site cookies, which can prevent the session from being retained or sent to the API. If you clear the relevant browser cookies, lose the session, or switch browsers/devices, you may permanently lose access to that profile and its private templates.
 
 Neon provides database and backend infrastructure. These providers process information to operate the service and may store or process it in regions outside your country. Their own privacy terms also apply.
 
