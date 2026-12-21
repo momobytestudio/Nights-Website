@@ -296,7 +296,8 @@ async function hasGuildManagePermission(user, guildId) {
     return guild.owner === true || (permissions & 0x8n) !== 0n || (permissions & 0x20n) !== 0n;
   } catch { return false; }
 }
-\nfunction normalizeCode(code) {
+
+function normalizeCode(code) {
   return String(code || "").trim().toUpperCase();
 }
 function safeTemplate(row, liked = false) {
