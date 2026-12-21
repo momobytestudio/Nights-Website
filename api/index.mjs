@@ -30,7 +30,7 @@ const cookieValue = (request, name) => {
 };
 const cookie = (name, value, maxAge, httpOnly = true) =>
   name + "=" + encodeURIComponent(value) + "; Path=/; Max-Age=" + maxAge +
-  "; Secure; SameSite=Lax" + (httpOnly ? "; HttpOnly" : "");
+  "; Secure; SameSite=None" + (httpOnly ? "; HttpOnly" : "");
 
 function headers(request) {
   const origin = request.headers.get("origin");
