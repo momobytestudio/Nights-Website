@@ -19,11 +19,12 @@
       <button class="nav-link active" data-view="dashboard">Dashboard</button>
       <button class="nav-link" data-view="studio">Create Embed</button>
       <button class="nav-link" data-view="community">Community</button>
+      <button class="nav-link" data-view="servers">My servers</button>
     </nav>
     <div class="account-area">
       <a class="invite-button" href="https://discord.com/oauth2/authorize?client_id=1576131349553610784&amp;scope=bot%20applications.commands&amp;permissions=0" target="_blank" rel="noopener noreferrer">Invite Kona ↗</a>
-      <span class="auth-note" id="accountStatus">Choose a display name to get started</span>
-      <button class="discord-button" id="creatorProfile" type="button">Set display name</button>
+      <span class="auth-note" id="accountStatus">Connect your Discord account</span>
+      <button class="discord-button" id="creatorProfile" type="button">Connect Discord</button>
     </div>
   </header>
 
@@ -90,6 +91,35 @@
         </div>
       </section>
 
+      <section class="view" id="view-servers">
+        <div class="page-heading"><div><div class="eyebrow">KONA SERVER SETTINGS</div><h1>Your servers.</h1><p class="lead">Choose a Discord server you manage, then customize the messages Kona sends there. Every server has independent settings.</p></div><button class="outline-button" id="refreshServers" type="button">↻ Refresh servers</button></div>
+        <div class="server-connect-note" id="serverConnectNote">Connect Discord to load the servers where you have Manage Server or Administrator permission.</div>
+        <div class="server-grid" id="serverGrid"></div>
+        <section class="server-editor" id="serverEditor" hidden>
+          <div class="server-editor-heading"><div><div class="eyebrow">SERVER MESSAGE DESIGN</div><h2 id="selectedServerName">Selected server</h2><p class="lead">These settings apply only to this Discord server.</p></div><button class="outline-button" id="backToServers" type="button">← All servers</button></div>
+          <label class="field-label" for="serverMessageType">Choose a Kona message</label>
+          <select class="field" id="serverMessageType">
+            <option value="welcome">Welcome message</option><option value="goodbye">Goodbye message</option><option value="boost">Boost announcement</option><option value="ticket">Ticket panel</option><option value="reaction_roles">Reaction-role panel</option>
+          </select>
+          <form id="serverMessageForm" class="server-message-form">
+            <div class="server-form-grid">
+              <div>
+                <label class="field-label" for="serverMessageContent">Message text</label><textarea class="field textarea" id="serverMessageContent" rows="3" maxlength="2000" placeholder="Hey {user}, welcome to {server}!"></textarea>
+                <label class="field-label" for="serverChannelId">Destination channel ID (optional)</label><input class="field" id="serverChannelId" inputmode="numeric" maxlength="20" placeholder="Discord channel ID">
+                <label class="inline-toggle"><input id="serverMessageEnabled" type="checkbox" checked> Enable this customized message</label>
+              </div>
+              <div>
+                <label class="field-label" for="serverEmbedTitle">Embed title</label><input class="field" id="serverEmbedTitle" maxlength="256" placeholder="Welcome aboard!">
+                <label class="field-label" for="serverEmbedDescription">Embed description</label><textarea class="field textarea" id="serverEmbedDescription" rows="4" maxlength="4000" placeholder="Your custom message..."></textarea>
+                <div class="field-row"><div><label class="field-label" for="serverEmbedColor">Embed color</label><input class="field" id="serverEmbedColor" type="color" value="#9B83FF"></div><div><label class="field-label" for="serverEmbedFooter">Footer</label><input class="field" id="serverEmbedFooter" maxlength="2048" placeholder="Powered by Kona"></div></div>
+              </div>
+            </div>
+            <div class="server-variable-help">Variables: <code>{user}</code> <code>{mention}</code> <code>{server}</code> <code>{membercount}</code> <code>{username}</code> <code>{ticket_channel}</code></div>
+            <div class="server-save-row"><span id="serverSaveStatus">Unsaved changes</span><button class="solid-button" type="submit">Save for this server</button></div>
+          </form>
+        </section>
+      </section>
+
       <section class="view" id="view-import">
         <div class="page-heading"><div><div class="eyebrow">TEMPLATE CODE</div><h1>Bring a design over.</h1><p class="lead">Enter a Create Embed code to load a complete community-made embed into your editor.</p></div></div>
         <div class="import-card"><div class="import-symbol">⌁</div><h2>Got a template code?</h2><p>Paste the short code shared by a creator. You'll get your own editable copy — the original stays untouched.</p><form id="importForm"><label class="field-label" for="templateCode">TEMPLATE CODE</label><div class="code-entry"><input id="templateCode" class="field" maxlength="24" placeholder="e.g. NIGHT-ABCD2345" autocomplete="off"><button class="solid-button" type="submit">Find template <span>→</span></button></div></form><div class="import-message" id="importMessage" role="status"></div><div class="import-example"><span>CODE FORMAT</span><span class="code-label">NIGHT-XXXXXXXX</span></div></div>
@@ -131,5 +161,6 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="assets/nights.js"></script>
+  <script src="assets/server-dashboard.js"></script>
 </body>
 </html>
