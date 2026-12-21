@@ -224,7 +224,7 @@
   $("#libraryLogin").addEventListener("click", setGuestName);
   $("#deleteAccount").addEventListener("click", async () => {
     if (!state.user) return;
-    const confirmed = window.confirm("Delete your Create Embed account and all original templates? Imported copies owned by other users remain, but your creator attribution is removed. This cannot be undone.");
+    const confirmed = window.confirm("Delete your Kona account and all original templates? Imported copies owned by other users remain, but your creator attribution is removed. This cannot be undone.");
     if (!confirmed) return;
     try {
       await api("/api/account", { method: "DELETE", body: "{}" });
@@ -235,7 +235,7 @@
       await refreshMe();
       await refreshLibrary();
       showView("dashboard");
-      toast("Your Create Embed account and original templates were deleted.");
+      toast("Your Kona account and original templates were deleted.");
     } catch (error) { toast(error.message); }
   });
 
@@ -362,7 +362,7 @@
     }
     try {
       const template = await saveTemplate("private");
-      toast("Draft saved to your Create Embed library.");
+      toast("Draft saved to your Kona library.");
       if (template) refreshLibrary();
     } catch (error) { toast(error.message); }
   });
@@ -383,7 +383,7 @@
   async function importCode(code) {
     const normalized = String(code || "").trim().toUpperCase();
     if (!/^NIGHT-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8}$/.test(normalized)) {
-      $("#importMessage").textContent = "Enter a valid Create Embed code.";
+      $("#importMessage").textContent = "Enter a valid Kona template code.";
       $("#importMessage").style.color = "#f0a5ae";
       return;
     }
@@ -444,7 +444,7 @@
       $("#reportDialog").close();
       $("#reportDetails").value = "";
       state.reportingTemplateId = null;
-      toast("Report submitted. Thank you for helping keep Create Embed safe.");
+      toast("Report submitted. Thank you for helping keep Kona safe.");
     } catch (error) { toast(error.message); }
   });
 
