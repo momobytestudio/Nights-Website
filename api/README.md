@@ -1,4 +1,4 @@
-# Nights CreMbed API
+# Create Embed API
 
 The API runs as the Neon Function `crembedapi` against the dedicated `nights` database on the isolated `schema-dev` branch. It must never use Kona's production database.
 
@@ -18,7 +18,7 @@ The API runs as the Neon Function `crembedapi` against the dedicated `nights` da
 ## Required Neon Function environment
 
 Already configured:
-- `DATABASE_URL` — secret connection string for the dedicated Nights database.
+- `DATABASE_URL` — secret connection string for the dedicated Create Embed database.
 
 No Discord OAuth credentials are required. Creators use guest profiles with a chosen display name; the API issues a server-side session cookie. The website origin defaults to `https://nights.run.place`. Set `APP_ORIGIN` only if the website's canonical origin changes.
 
