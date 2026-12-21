@@ -271,8 +271,8 @@
       grid.innerHTML = state.templates.length
         ? state.templates.map(cardMarkup).join("")
         : '<div class="empty-state"><div class="empty-icon">✳</div><h2>The gallery is getting ready.</h2><p>There are no public templates here yet. Create an embed and publish it to be the first.</p><button class="outline-button" data-view="studio">Create a template ↗</button></div>';
-      $("[data-import-id]", grid).forEach((button) => button.addEventListener("click", () => importTemplate(button.dataset.importId)));
-      $("[data-like-id]", grid).forEach((button) => button.addEventListener("click", async () => {
+      $$("[data-import-id]", grid).forEach((button) => button.addEventListener("click", () => importTemplate(button.dataset.importId)));
+      $$("[data-like-id]", grid).forEach((button) => button.addEventListener("click", async () => {
         if (!state.user) { toast("Sign in with Discord to like templates."); return startLogin(); }
         try {
           const result = await api("/api/templates/" + encodeURIComponent(button.dataset.likeId) + "/like", { method: "POST", body: "{}" });
@@ -280,7 +280,7 @@
           button.setAttribute("aria-pressed", String(result.liked));
         } catch (error) { toast(error.message); }
       }));
-      $("[data-report-id]", grid).forEach((button) => button.addEventListener("click", () => {
+      $$("[data-report-id]", grid).forEach((button) => button.addEventListener("click", () => {
         if (!state.user) { toast("Sign in with Discord to report a template."); return startLogin(); }
         state.reportingTemplateId = button.dataset.reportId;
         $("#reportDialog").showModal();
