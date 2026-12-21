@@ -208,6 +208,10 @@ export default {
         return json(request, { ok: true, service: "nights-crembed-api", database: "connected", version: 2 });
       }
 
+      if (method === "GET" && path === "/auth/status") {
+        return json(request, { configured: Boolean(process.env.DISCORD_CLIENT_ID && process.env.DISCORD_CLIENT_SECRET && process.env.DISCORD_REDIRECT_URI) });
+      }
+
       if (method === "GET" && path === "/auth/discord") {
         if (!process.env.DISCORD_CLIENT_ID || !process.env.DISCORD_CLIENT_SECRET || !process.env.DISCORD_REDIRECT_URI) {
           return fail(request, 503, "oauth_not_configured", "Discord sign-in is not configured yet.");
