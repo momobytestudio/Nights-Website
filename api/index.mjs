@@ -11,7 +11,6 @@ const pool = new pg.Pool({
 
 const APP_ORIGIN = process.env.APP_ORIGIN || "https://nights.run.place";
 const COOKIE_NAME = "__Host-nights_session";
-const STATE_COOKIE = "__Host-nights_oauth_state";
 const SESSION_DAYS = 30;
 const CATEGORIES = new Set(["welcome", "announcement", "support", "utility", "other"]);
 const VISIBILITIES = new Set(["private", "unlisted", "public"]);
@@ -20,12 +19,6 @@ const SHARE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 
 const sha256 = (value) => createHash("sha256").update(value).digest("hex");
 const randomToken = (bytes = 32) => randomBytes(bytes).toString("base64url");
-const safeEqual = (a, b) => {
-  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-};
 const cookieValue = (request, name) => {
   const raw = request.headers.get("cookie") || "";
   for (const part of raw.split(";")) {
@@ -58,11 +51,6 @@ function json(request, data, status = 200, extraHeaders = {}) {
   const h = headers(request);
   for (const [key, value] of Object.entries(extraHeaders)) h.append(key, value);
   return new Response(JSON.stringify(data), { status, headers: h });
-}
-function redirect(url, cookies = []) {
-  const h = new Headers({ location: url, "cache-control": "no-store" });
-  for (const value of cookies) h.append("set-cookie", value);
-  return new Response(null, { status: 302, headers: h });
 }
 function fail(request, status, code, message) {
   return json(request, { error: { code, message } }, status);
@@ -288,87 +276,6 @@ export default {
         return json(request, { user: { id: userId, username: name, global_name: name, avatar: null } }, 201, {
           "set-cookie": cookie(COOKIE_NAME, sessionToken, SESSION_DAYS * 86400)
         });
-      }
-
-      if (method === "GET" && path === "/auth/status") {
-        return json(request, { configured: Boolean(process.env.DISCORD_CLIENT_ID && process.env.DISCORD_CLIENT_SECRET && process.env.DISCORD_REDIRECT_URI) });
-      }
-
-      if (method === "GET" && path === "/auth/discord") {
-        if (!process.env.DISCORD_CLIENT_ID || !process.env.DISCORD_CLIENT_SECRET || !process.env.DISCORD_REDIRECT_URI) {
-          return fail(request, 503, "oauth_not_configured", "Discord sign-in is not configured yet.");
-        }
-        if (!(await rateLimit(request, "oauth_start", null, 20, 900))) return fail(request, 429, "rate_limited", "Please wait before trying to sign in again.");
-        const state = randomToken(32);
-        await pool.query("DELETE FROM oauth_states WHERE expires_at < now()");
-        await pool.query("INSERT INTO oauth_states (state_hash, expires_at) VALUES ($1, now() + interval '10 minutes')", [sha256(state)]);
-        const target = new URL("https://discord.com/oauth2/authorize");
-        target.searchParams.set("client_id", process.env.DISCORD_CLIENT_ID);
-        target.searchParams.set("redirect_uri", process.env.DISCORD_REDIRECT_URI);
-        target.searchParams.set("response_type", "code");
-        target.searchParams.set("scope", "identify");
-        target.searchParams.set("state", state);
-        return redirect(target.toString(), [cookie(STATE_COOKIE, state, 600)]);
-      }
-
-      if (method === "GET" && path === "/auth/discord/callback") {
-        if (!process.env.DISCORD_CLIENT_ID || !process.env.DISCORD_CLIENT_SECRET || !process.env.DISCORD_REDIRECT_URI) {
-          return redirect(APP_ORIGIN + "/?auth=not_configured");
-        }
-        const code = url.searchParams.get("code");
-        const state = url.searchParams.get("state");
-        const stateCookie = cookieValue(request, STATE_COOKIE);
-        const clearState = cookie(STATE_COOKIE, "", 0);
-        if (!code || !state || !stateCookie || !safeEqual(state, stateCookie)) {
-          return redirect(APP_ORIGIN + "/?auth=invalid_state", [clearState]);
-        }
-        const stateRow = await pool.query(
-          "DELETE FROM oauth_states WHERE state_hash = $1 AND expires_at > now() RETURNING state_hash",
-          [sha256(state)]
-        );
-        if (!stateRow.rowCount) return redirect(APP_ORIGIN + "/?auth=expired_state", [clearState]);
-
-        const tokenResponse = await fetch("https://discord.com/api/oauth2/token", {
-          method: "POST",
-          headers: { "content-type": "application/x-www-form-urlencoded", "accept": "application/json" },
-          body: new URLSearchParams({
-            client_id: process.env.DISCORD_CLIENT_ID,
-            client_secret: process.env.DISCORD_CLIENT_SECRET,
-            grant_type: "authorization_code",
-            code,
-            redirect_uri: process.env.DISCORD_REDIRECT_URI
-          })
-        });
-        if (!tokenResponse.ok) {
-          console.error("Discord OAuth token exchange failed", tokenResponse.status);
-          return redirect(APP_ORIGIN + "/?auth=exchange_failed", [clearState]);
-        }
-        const tokenData = await tokenResponse.json();
-        const profileResponse = await fetch("https://discord.com/api/users/@me", {
-          headers: { authorization: "Bearer " + tokenData.access_token, accept: "application/json" }
-        });
-        if (!profileResponse.ok) {
-          console.error("Discord profile request failed", profileResponse.status);
-          return redirect(APP_ORIGIN + "/?auth=profile_failed", [clearState]);
-        }
-        const profile = await profileResponse.json();
-        if (!/^[0-9]{17,20}$/.test(profile.id || "") || typeof profile.username !== "string") {
-          return redirect(APP_ORIGIN + "/?auth=profile_invalid", [clearState]);
-        }
-        await pool.query(
-          "INSERT INTO users (discord_user_id, username, global_name, avatar_hash) VALUES ($1,$2,$3,$4) " +
-          "ON CONFLICT (discord_user_id) DO UPDATE SET username=EXCLUDED.username, global_name=EXCLUDED.global_name, avatar_hash=EXCLUDED.avatar_hash, updated_at=now()",
-          [profile.id, profile.username.slice(0, 128), typeof profile.global_name === "string" ? profile.global_name.slice(0, 128) : null, typeof profile.avatar === "string" ? profile.avatar.slice(0, 128) : null]
-        );
-        const sessionToken = randomToken(48);
-        await pool.query(
-          "INSERT INTO sessions (user_id, token_hash, expires_at) VALUES ($1,$2,now() + interval '30 days')",
-          [profile.id, sha256(sessionToken)]
-        );
-        return redirect(APP_ORIGIN + "/?auth=success", [
-          clearState,
-          cookie(COOKIE_NAME, sessionToken, SESSION_DAYS * 86400)
-        ]);
       }
 
       if (method === "POST" && path === "/auth/logout") {
