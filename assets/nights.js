@@ -217,6 +217,10 @@
       const result = await api("/auth/guest", { method: "POST", body: JSON.stringify({ name: clean }) });
       state.user = result.user;
       await refreshMe();
+      if (!state.user) {
+        toast("Your browser did not keep the guest session cookie. Check cross-site cookie settings and try again.");
+        return;
+      }
       await refreshLibrary();
       toast("Your creator name is ready.");
     } catch (error) { toast(error.message); }
