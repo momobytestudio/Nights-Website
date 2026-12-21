@@ -292,15 +292,21 @@ export default {
         authorize.searchParams.set("response_type", "code");
         authorize.searchParams.set("scope", "identify guilds");
         authorize.searchParams.set("state", state);
-        return new Response(null, { status: 302, headers: { location: authorize.toString(), "cache-control": "no-store" } });
+        return new Response(null, { status: 302, headers: {
+          location: authorize.toString(),
+          "set-cookie": cookie("__Host-create_embed_oauth_state", state, 600),
+          "cache-control": "no-store"
+        } });
       }
 
       if (method === "GET" && path === "/auth/discord/callback") {
         const code = url.searchParams.get("code");
         const state = url.searchParams.get("state");
         if (!code || !state || state.length > 256) return new Response(null, { status: 302, headers: { location: APP_ORIGIN + "/?oauth=failed" } });
+        const stateCookie = cookieValue(request, "__Host-create_embed_oauth_state");
+        if (!stateCookie || stateCookie !== state) return new Response(null, { status: 302, headers: { location: APP_ORIGIN + "/?oauth=invalid_state", "set-cookie": cookie("__Host-create_embed_oauth_state", "", 0) } });
         const stateRow = await pool.query("DELETE FROM create_embed_oauth_states WHERE state_hash=$1 AND expires_at>now() RETURNING guest_user_id", [sha256(state)]);
-        if (!stateRow.rowCount) return new Response(null, { status: 302, headers: { location: APP_ORIGIN + "/?oauth=invalid_state" } });
+        if (!stateRow.rowCount) return new Response(null, { status: 302, headers: { location: APP_ORIGIN + "/?oauth=invalid_state", "set-cookie": cookie("__Host-create_embed_oauth_state", "", 0) } });
         const tokenResponse = await fetch("https://discord.com/api/oauth2/token", {
           method: "POST",
           headers: { "content-type": "application/x-www-form-urlencoded" },
@@ -347,9 +353,9 @@ export default {
               await client.query("UPDATE templates SET owner_id=$1 WHERE owner_id=$2", [userId, guestId]);
               await client.query("UPDATE templates SET source_creator_id=$1 WHERE source_creator_id=$2", [userId, guestId]);
               await client.query("DELETE FROM template_likes old_like USING template_likes keep_like WHERE old_like.user_id=$2 AND keep_like.user_id=$1 AND old_like.template_id=keep_like.template_id", [userId, guestId]);
-              await client.query("UPDATE template_likes SET user_id=$1 WHERE user_id=$2 ON CONFLICT DO NOTHING", [userId, guestId]);
+              await client.query("UPDATE template_likes SET user_id=$1 WHERE user_id=$2", [userId, guestId]);
               await client.query("DELETE FROM template_reports old_report USING template_reports keep_report WHERE old_report.reporter_id=$2 AND keep_report.reporter_id=$1 AND old_report.template_id=keep_report.template_id", [userId, guestId]);
-              await client.query("UPDATE template_reports SET reporter_id=$1 WHERE reporter_id=$2 ON CONFLICT DO NOTHING", [userId, guestId]);
+              await client.query("UPDATE template_reports SET reporter_id=$1 WHERE reporter_id=$2", [userId, guestId]);
               await client.query("DELETE FROM users WHERE discord_user_id=$1", [guestId]);
             }
           } else if (stateRow.rows[0].guest_user_id) {
@@ -370,7 +376,7 @@ export default {
         await pool.query("INSERT INTO sessions (user_id,token_hash,expires_at) VALUES ($1,$2,now()+interval '30 days')", [userId, sha256(sessionToken)]);
         return new Response(null, { status: 302, headers: {
           location: APP_ORIGIN + "/?view=servers&oauth=success",
-          "set-cookie": cookie(COOKIE_NAME, sessionToken, SESSION_DAYS * 86400),
+          "set-cookie": cookie(COOKIE_NAME, sessionToken, SESSION_DAYS * 86400) + ", " + cookie("__Host-create_embed_oauth_state", "", 0),
           "cache-control": "no-store"
         }});
       }
