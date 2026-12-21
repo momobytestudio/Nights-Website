@@ -14,7 +14,7 @@
   const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[char]);
-  const state = { user: null, currentTemplateId: null, templates: [], filter: "all", query: "", pendingImport: null, fields: [], buttons: [] };
+  const state = { user: null, currentTemplateId: null, templates: [], filter: "all", query: "", pendingImport: null, fields: [], buttons: [], reportingTemplateId: null };
 
   async function api(path, options = {}) {
     const response = await fetch(API + path, {
@@ -256,7 +256,7 @@
       '<div class="community-art" style="background:linear-gradient(135deg,' + color + '33,#171522 78%)">' +
       '<span class="art-tag">' + category.toUpperCase() + '</span><div class="art-lines"><i></i><i></i><i></i></div><div class="art-chip">✦</div></div>' +
       '<div class="community-card-body"><div><b>' + title + '</b><small>' + creatorLine + '</small></div><button class="like-button" type="button" data-like-id="' + id + '" aria-pressed="false">♡ ' + Number(template.likes || 0) + '</button></div>' +
-      '<div class="community-card-foot"><span class="code-label">' + code + '</span><button class="small-import" data-import-id="' + id + '">Import ↗</button></div></article>';
+      '<div class="community-card-foot"><span class="code-label">' + code + '</span><button class="small-import" data-import-id="' + id + '">Import ↗</button><button class="report-button" type="button" data-report-id="' + id + '">Report</button></div></article>';
   }
   async function refreshCommunity() {
     const grid = $("#communityGrid");
@@ -279,6 +279,11 @@
           button.textContent = (result.liked ? "♥ " : "♡ ") + result.likes;
           button.setAttribute("aria-pressed", String(result.liked));
         } catch (error) { toast(error.message); }
+      }));
+      $("[data-report-id]", grid).forEach((button) => button.addEventListener("click", () => {
+        if (!state.user) { toast("Sign in with Discord to report a template."); return startLogin(); }
+        state.reportingTemplateId = button.dataset.reportId;
+        $("#reportDialog").showModal();
       }));
       $$("[data-view]", grid).forEach((button) => button.addEventListener("click", () => showView(button.dataset.view)));
     } catch (error) {
@@ -432,6 +437,20 @@
   $("#templateSearch").addEventListener("input", () => {
     state.query = $("#templateSearch").value.trim();
     refreshCommunity();
+  });
+
+  $("#cancelReport").addEventListener("click", () => $("#reportDialog").close());
+  $("#reportForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!state.reportingTemplateId) return;
+    const body = { reason: $("#reportReason").value, details: $("#reportDetails").value.trim() };
+    try {
+      await api("/api/templates/" + encodeURIComponent(state.reportingTemplateId) + "/report", { method: "POST", body: JSON.stringify(body) });
+      $("#reportDialog").close();
+      $("#reportDetails").value = "";
+      state.reportingTemplateId = null;
+      toast("Report submitted. Thank you for helping keep Nights safe.");
+    } catch (error) { toast(error.message); }
   });
 
   function processOAuthReturn() {
