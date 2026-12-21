@@ -3,7 +3,7 @@
 **Effective date:** December 21, 2026  
 **Last updated:** December 21, 2026
 
-These Terms govern your use of Create Embed, operated by MomoByte Studio ("we", "us", or "our"). By creating a guest creator profile or using the template service, you agree to these Terms.
+These Terms govern your use of Create Embed, operated by MomoByte Studio ("we", "us", or "our"). By signing in with Discord or using the template and server-customization services, you agree to these Terms.
 
 ## 1. Eligibility and Discord
 
@@ -35,9 +35,13 @@ You may delete your account and individual templates. When an account is deleted
 
 Templates already imported by other users remain as independent copies and continue to work. The original creator's identifying attribution is removed when the account is deleted; a neutral attribution may be shown instead. Deleting an individual original template does not delete independent copies already imported by others.
 
-## 7. Guest profiles
+## 7. Discord accounts and server configurations
 
-Guest profiles use a browser session and a chosen display name. Display names are not unique identifiers or proof of identity. Create Embed does not currently provide passwords, email-based recovery, or cross-device profile recovery. If you clear the relevant browser cookies, lose the session, or switch browsers/devices, you may lose access to your profile and private templates. Keep your own copies of important work.
+Create Embed uses Discord OAuth2 to identify you and retrieve the servers where you have permission to manage settings. You must own a server or have Manage Server or Administrator permission to edit its configurations. Permissions are checked by the service when server settings are viewed or saved. You are responsible for choosing the correct server and destination channel.
+
+Server message configurations are stored separately for each Discord server. Create Embed stores message text, embed content, optional channel IDs, and enabled settings. Kona is responsible for sending messages and carrying out bot actions. Create Embed does not guarantee that Kona is installed, online, or configured with the required permissions in a server.
+
+You may disconnect your Discord account without deleting your templates or saved server configurations. Keep your own copies of important work.
 
 ## 8. Availability and changes
 
