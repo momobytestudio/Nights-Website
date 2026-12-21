@@ -105,59 +105,28 @@ jobs:
           echo "$gallery_json" | jq -e '(.templates | type) == "array"' >/dev/null
           echo "Public template gallery endpoint passed."
 
-          COOKIE_JAR="$(mktemp)"
-          SECOND_COOKIE_JAR="$(mktemp)"
-          guest_json="$(curl --silent --show-error --fail -c "$COOKIE_JAR" \
-            -H 'content-type: application/json' \
-            --data '{"name":"CI Guest Creator"}' "$FUNCTION_URL/auth/guest")"
-          echo "$guest_json" | jq -e '.user.username == "CI Guest Creator" and (.user.id | type) == "string"' >/dev/null
-          authenticated_json="$(curl --silent --show-error --fail -b "$COOKIE_JAR" "$FUNCTION_URL/api/me")"
-          echo "$authenticated_json" | jq -e '.user.username == "CI Guest Creator"' >/dev/null
-          echo "Guest profile creation and session lookup passed."
+          oauth_headers="$(mktemp)"
+          oauth_body="$(mktemp)"
+          oauth_status="$(curl --silent --show-error -D "$oauth_headers" -o "$oauth_body" -w '%{http_code}' "$FUNCTION_URL/auth/discord")"
+          test "$oauth_status" = "302"
+          oauth_location="$(awk 'BEGIN { IGNORECASE=1 } /^location:/ { sub(/\\r$/, ""); sub(/^[^:]*:[[:space:]]*/, ""); print }' "$oauth_headers")"
+          echo "$oauth_location" | grep -Fq "https://discord.com/oauth2/authorize?"
+          echo "$oauth_location" | grep -Fq "scope=identify+guilds"
+          echo "$oauth_location" | grep -Fq "client_id="
+          echo "$oauth_location" | grep -Fq "redirect_uri="
+          grep -Eiq '^set-cookie: __Host-create_embed_oauth_state=.*; Path=/; Max-Age=600; Secure; SameSite=None; HttpOnly' "$oauth_headers"
+          echo "Discord OAuth redirect, minimum scopes, and state cookie passed."
 
-          renamed_json="$(curl --silent --show-error --fail -b "$COOKIE_JAR" -c "$COOKIE_JAR" \
-            -H 'content-type: application/json' \
-            --data '{"name":"CI Guest Owner"}' "$FUNCTION_URL/auth/guest")"
-          echo "$renamed_json" | jq -e '.user.username == "CI Guest Owner"' >/dev/null
-          echo "Guest profile rename passed."
+          guilds_status="$(curl --silent --show-error -o /tmp/guilds-response.json -w '%{http_code}' "$FUNCTION_URL/api/guilds")"
+          test "$guilds_status" = "401"
+          jq -e '.error.code == "authentication_required"' /tmp/guilds-response.json >/dev/null
+          echo "Unauthenticated server-list access is blocked."
 
-          template_json="$(curl --silent --show-error --fail -b "$COOKIE_JAR" \
-            -H 'content-type: application/json' \
-            --data '{"title":"CI Guest Smoke Test","category":"other","visibility":"public","content":{"title":"CI Guest Embed","description":"End-to-end test","footer":"","color":"#9B83FF","author":"","url":"","fields":[],"buttons":[]},"show_creator":true}' \
-            "$FUNCTION_URL/api/templates")"
-          TEMPLATE_ID="$(echo "$template_json" | jq -r '.template.id')"
-          SHARE_CODE="$(echo "$template_json" | jq -r '.template.share_code')"
-          test -n "$TEMPLATE_ID" && test "$TEMPLATE_ID" != "null"
-          test -n "$SHARE_CODE" && test "$SHARE_CODE" != "null"
-          echo "Public template creation and share-code generation passed."
+          guest_body="$(mktemp)"
+          guest_status="$(curl --silent --show-error -o "$guest_body" -w '%{http_code}' \
+            -H 'content-type: application/json' --data '{"name":"CI Guest Creator"}' "$FUNCTION_URL/auth/guest")"
+          test "$guest_status" = "410"
+          jq -e '.error.code == "discord_login_required"' "$guest_body" >/dev/null
+          echo "Legacy guest registration is disabled."
 
-          second_guest="$(curl --silent --show-error --fail -c "$SECOND_COOKIE_JAR" \
-            -H 'content-type: application/json' \
-            --data '{"name":"CI Guest Importer"}' "$FUNCTION_URL/auth/guest")"
-          echo "$second_guest" | jq -e '.user.username == "CI Guest Importer"' >/dev/null
-          imported_json="$(curl --silent --show-error --fail -b "$SECOND_COOKIE_JAR" \
-            -H 'content-type: application/json' --data '{}' \
-            "$FUNCTION_URL/api/templates/code/$SHARE_CODE/import")"
-          IMPORTED_ID="$(echo "$imported_json" | jq -r '.template.id')"
-          test -n "$IMPORTED_ID" && test "$IMPORTED_ID" != "null"
-          echo "Template import by share code passed."
-
-          like_json="$(curl --silent --show-error --fail -b "$SECOND_COOKIE_JAR" \
-            -H 'content-type: application/json' --data '{}' \
-            "$FUNCTION_URL/api/templates/$TEMPLATE_ID/like")"
-          echo "$like_json" | jq -e '.liked == true and .likes >= 1' >/dev/null
-          report_json="$(curl --silent --show-error --fail -b "$SECOND_COOKIE_JAR" \
-            -H 'content-type: application/json' \
-            --data '{"reason":"other","details":"Automated smoke test"}' \
-            "$FUNCTION_URL/api/templates/$TEMPLATE_ID/report")"
-          echo "$report_json" | jq -e '.ok == true' >/dev/null
-          echo "Template like and report passed."
-
-          second_delete="$(curl --silent --show-error --fail -X DELETE -b "$SECOND_COOKIE_JAR" \
-            -H 'content-type: application/json' "$FUNCTION_URL/api/account")"
-          echo "$second_delete" | jq -e '.ok == true' >/dev/null
-          owner_delete="$(curl --silent --show-error --fail -X DELETE -b "$COOKIE_JAR" \
-            -H 'content-type: application/json' "$FUNCTION_URL/api/account")"
-          echo "$owner_delete" | jq -e '.ok == true' >/dev/null
-          echo "Guest account deletion and cleanup passed."
-          rm -f "$COOKIE_JAR" "$SECOND_COOKIE_JAR"
+          rm -f "$oauth_headers" "$oauth_body" "$guest_body" /tmp/guilds-response.json"
