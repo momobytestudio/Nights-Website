@@ -14,7 +14,7 @@
   const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[char]);
-  const state = { user: null, currentTemplateId: null, templates: [], filter: "all", query: "", pendingImport: null };
+  const state = { user: null, currentTemplateId: null, templates: [], filter: "all", query: "", pendingImport: null, fields: [], buttons: [] };
 
   async function api(path, options = {}) {
     const response = await fetch(API + path, {
@@ -39,7 +39,11 @@
     title: $("#embedTitle").value.trim(),
     description: $("#embedDescription").value,
     footer: $("#embedFooter").value,
-    color: $("#embedColor").value
+    color: $("#embedColor").value,
+    author: $("#embedAuthor").value.trim(),
+    url: $("#embedUrl").value.trim(),
+    fields: state.fields.map((field) => ({ ...field })),
+    buttons: state.buttons.map((button) => ({ ...button }))
   });
   function updatePreview() {
     $("#previewTitle").textContent = $("#embedTitle").value || "Untitled embed";
@@ -47,7 +51,88 @@
     $("#previewFooter").textContent = $("#embedFooter").value || "";
     $("#previewAccent").style.background = $("#embedColor").value;
     $("#colorValue").textContent = $("#embedColor").value.toUpperCase();
+    $("#previewAuthor").textContent = $("#embedAuthor").value.trim();
+    $("#previewAuthor").hidden = !$("#embedAuthor").value.trim();
+    $("#previewFields").innerHTML = state.fields.filter((field) => field.name.trim() && field.value.trim()).map((field) =>
+      '<div class="embed-field' + (field.inline ? ' inline' : '') + '"><b>' + escapeHTML(field.name) + '</b><span>' + escapeHTML(field.value) + '</span></div>'
+    ).join("");
+    $("#previewButtons").innerHTML = state.buttons.filter((button) => button.label.trim() && safeHttps(button.url)).map((button) =>
+      '<a class="embed-button" href="' + escapeHTML(safeHttps(button.url)) + '" target="_blank" rel="noopener noreferrer">' + escapeHTML(button.label) + '</a>'
+    ).join("");
   }
+  function safeHttps(value) {
+    try {
+      const parsed = new URL(String(value || "").trim());
+      return parsed.protocol === "https:" && !parsed.username && !parsed.password ? parsed.href : "";
+    } catch { return ""; }
+  }
+  function renderFieldEditor() {
+    const host = $("#embedFields");
+    host.innerHTML = state.fields.map((field, index) =>
+      '<div class="dynamic-item" data-field-index="' + index + '">' +
+      '<div class="dynamic-item-top"><strong>Field ' + (index + 1) + '</strong><button class="remove-item" type="button" data-remove-field="' + index + '">Remove</button></div>' +
+      '<div class="dynamic-grid"><div><label class="field-label">Name</label><input class="field" data-field-name="' + index + '" maxlength="256" value="' + escapeHTML(field.name) + '" placeholder="Field name"></div>' +
+      '<div><label class="field-label">Value</label><textarea class="field" data-field-value="' + index + '" maxlength="1024" rows="2" placeholder="Field value">' + escapeHTML(field.value) + '</textarea></div></div>' +
+      '<label class="inline-toggle"><input type="checkbox" data-field-inline="' + index + '"' + (field.inline ? ' checked' : '') + '> Display inline</label></div>'
+    ).join("");
+    $("[data-field-name]", host).forEach((input) => input.addEventListener("input", () => { state.fields[Number(input.dataset.fieldName)].name = input.value; updatePreview(); }));
+    $("[data-field-value]", host).forEach((input) => input.addEventListener("input", () => { state.fields[Number(input.dataset.fieldValue)].value = input.value; updatePreview(); }));
+    $("[data-field-inline]", host).forEach((input) => input.addEventListener("change", () => { state.fields[Number(input.dataset.fieldInline)].inline = input.checked; updatePreview(); }));
+    $("[data-remove-field]", host).forEach((button) => button.addEventListener("click", () => { state.fields.splice(Number(button.dataset.removeField), 1); renderFieldEditor(); updatePreview(); }));
+    $("#addEmbedField").disabled = state.fields.length >= 25;
+  }
+  function renderButtonEditor() {
+    const host = $("#embedButtons");
+    host.innerHTML = state.buttons.map((button, index) =>
+      '<div class="dynamic-item" data-button-index="' + index + '">' +
+      '<div class="dynamic-item-top"><strong>Link button ' + (index + 1) + '</strong><button class="remove-item" type="button" data-remove-button="' + index + '">Remove</button></div>' +
+      '<label class="field-label">Button label</label><input class="field" data-button-label="' + index + '" maxlength="80" value="' + escapeHTML(button.label) + '" placeholder="Visit website">' +
+      '<label class="field-label">HTTPS destination</label><input class="field" data-button-url="' + index + '" type="url" maxlength="2048" value="' + escapeHTML(button.url) + '" placeholder="https://example.com"></div>'
+    ).join("");
+    $("[data-button-label]", host).forEach((input) => input.addEventListener("input", () => { state.buttons[Number(input.dataset.buttonLabel)].label = input.value; updatePreview(); }));
+    $("[data-button-url]", host).forEach((input) => input.addEventListener("input", () => { state.buttons[Number(input.dataset.buttonUrl)].url = input.value; updatePreview(); }));
+    $("[data-remove-button]", host).forEach((button) => button.addEventListener("click", () => { state.buttons.splice(Number(button.dataset.removeButton), 1); renderButtonEditor(); updatePreview(); }));
+    $("#addEmbedButton").disabled = state.buttons.length >= 5;
+  }
+  $("#addEmbedField").addEventListener("click", () => {
+    if (state.fields.length >= 25) return;
+    state.fields.push({ name: "", value: "", inline: false });
+    renderFieldEditor(); updatePreview();
+  });
+  $("#addEmbedButton").addEventListener("click", () => {
+    if (state.buttons.length >= 5) return;
+    state.buttons.push({ label: "", url: "" });
+    renderButtonEditor(); updatePreview();
+  });
+  ["embedAuthor", "embedUrl"].forEach((id) => $("#" + id).addEventListener("input", updatePreview));
+  function discordPayload() {
+    const content = contentFromEditor();
+    const embed = {};
+    if (content.title) embed.title = content.title;
+    if (content.description) embed.description = content.description;
+    if (content.author) embed.author = { name: content.author };
+    if (safeHttps(content.url)) embed.url = safeHttps(content.url);
+    if (content.footer) embed.footer = { text: content.footer };
+    if (content.color) embed.color = parseInt(content.color.slice(1), 16);
+    if (content.fields.length) embed.fields = content.fields.filter((field) => field.name.trim() && field.value.trim());
+    const payload = { embeds: [embed] };
+    const buttons = content.buttons.filter((button) => button.label.trim() && safeHttps(button.url));
+    if (buttons.length) payload.components = [{ type: 1, components: buttons.map((button) => ({ type: 2, style: 5, label: button.label.trim(), url: safeHttps(button.url) })) }];
+    return payload;
+  }
+  $("#copyJson").addEventListener("click", async () => {
+    const output = JSON.stringify(discordPayload(), null, 2);
+    try {
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(output);
+      else {
+        const temporary = document.createElement("textarea");
+        temporary.value = output; document.body.appendChild(temporary); temporary.select();
+        document.execCommand("copy"); temporary.remove();
+      }
+      toast("Discord JSON copied to clipboard.");
+    } catch { toast("Couldn't access the clipboard. Try again from a secure browser context."); }
+  });
+
   function showView(name) {
     const views = ["dashboard", "studio", "community", "import", "my-templates"];
     if (!views.includes(name)) name = "dashboard";
@@ -83,6 +168,11 @@
     $("#embedDescription").value = content.description || "";
     $("#embedFooter").value = content.footer || "";
     $("#embedColor").value = /^#[0-9a-f]{6}$/i.test(content.color || "") ? content.color : "#9B83FF";
+    $("#embedAuthor").value = content.author || "";
+    $("#embedUrl").value = content.url || "";
+    state.fields = Array.isArray(content.fields) ? content.fields.map((field) => ({ name: field.name || "", value: field.value || "", inline: field.inline === true })) : [];
+    state.buttons = Array.isArray(content.buttons) ? content.buttons.map((button) => ({ label: button.label || "", url: button.url || "" })) : [];
+    renderFieldEditor(); renderButtonEditor();
     state.currentTemplateId = id || template.id || null;
     updatePreview();
   }
@@ -237,7 +327,9 @@
         localStorage.setItem("nights-crembed-draft", JSON.stringify({
           name: $("#templateName").value, category: $("#templateCategory").value,
           title: $("#embedTitle").value, description: $("#embedDescription").value,
-          footer: $("#embedFooter").value, color: $("#embedColor").value
+          footer: $("#embedFooter").value, color: $("#embedColor").value,
+          author: $("#embedAuthor").value, url: $("#embedUrl").value,
+          fields: state.fields, buttons: state.buttons
         }));
         toast("Draft saved in this browser. Sign in later to sync it.");
       } catch { toast("Browser storage is unavailable."); }
@@ -335,10 +427,16 @@
         $("#embedDescription").value = saved.description || "";
         $("#embedFooter").value = saved.footer || "";
         $("#embedColor").value = saved.color || "#9B83FF";
+        $("#embedAuthor").value = saved.author || "";
+        $("#embedUrl").value = saved.url || "";
+        state.fields = Array.isArray(saved.fields) ? saved.fields : [];
+        state.buttons = Array.isArray(saved.buttons) ? saved.buttons : [];
+        renderFieldEditor(); renderButtonEditor();
       }
     } catch {}
     processOAuthReturn();
     await refreshMe();
+    renderFieldEditor(); renderButtonEditor();
     updatePreview();
     if (state.user) {
       const pending = localStorage.getItem("nights-pending-import");
