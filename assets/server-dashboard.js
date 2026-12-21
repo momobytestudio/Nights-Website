@@ -88,7 +88,8 @@
       image.hidden = true;
     }
   }
-\n  async function loadMessageConfig() {
+
+  async function loadMessageConfig() {
     const guild = state.selectedGuild;
     if (!guild) return;
     const type = $("#serverMessageType").value;
