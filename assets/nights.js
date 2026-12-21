@@ -191,12 +191,12 @@
       const status = $("#accountStatus");
       $("#accountDangerZone").hidden = !state.user;
       if (state.user) {
-        status.textContent = "Creator: " + (state.user.global_name || state.user.username);
-        button.textContent = "Change name";
+        status.textContent = state.user.discord_connected ? "Discord: " + (state.user.global_name || state.user.username) : "Connect Discord to manage servers";
+        button.textContent = state.user.discord_connected ? "Discord connected" : "Connect Discord";
         button.dataset.mode = "rename";
       } else {
-        status.textContent = "Choose a display name to get started";
-        button.textContent = "Set display name";
+        status.textContent = "Connect your Discord account";
+        button.textContent = "Connect Discord";
         button.dataset.mode = "create";
       }
     } catch {
@@ -346,7 +346,7 @@
           author: $("#embedAuthor").value, url: $("#embedUrl").value,
           fields: state.fields, buttons: state.buttons
         }));
-        toast("Draft saved in this browser. Choose a display name to sync it to your library.");
+        toast("Draft saved in this browser. Connect Discord to sync it to your library.");
       } catch { toast("Browser storage is unavailable."); }
       return;
     }
@@ -357,7 +357,7 @@
     } catch (error) { toast(error.message); }
   });
   $("#publishTemplate").addEventListener("click", async () => {
-    if (!state.user) { toast("Choose a display name before publishing."); return setGuestName(); }
+    if (!state.user) { toast("Connect Discord before publishing."); return setGuestName(); }
     try {
       const visibility = $("#templateVisibility").value === "private" ? "public" : $("#templateVisibility").value;
       const template = await saveTemplate(visibility);
@@ -382,9 +382,9 @@
       if (!state.user) {
         state.pendingImport = normalized;
         localStorage.setItem("nights-pending-import", normalized);
-        $("#importMessage").textContent = "Found " + preview.template.title + ". Choose a display name to create your own editable copy.";
+        $("#importMessage").textContent = "Found " + preview.template.title + ". Connect Discord to create your own editable copy.";
         $("#importMessage").style.color = "#d6c5ff";
-        toast("Choose a display name to import it.");
+        toast("Connect Discord to import it.");
         return;
       }
       const result = await api("/api/templates/code/" + encodeURIComponent(normalized) + "/import", { method: "POST", body: "{}" });
@@ -400,7 +400,7 @@
   }
   async function importTemplate(id) {
     if (!state.user) {
-      toast("Choose a display name to import community templates.");
+      toast("Connect Discord to import community templates.");
       return setGuestName();
     }
     try {
