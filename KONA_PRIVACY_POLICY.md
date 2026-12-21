@@ -31,6 +31,7 @@ When you sign in to Nights with Discord, we process:
 - OAuth state and session information needed to complete sign-in and keep you signed in. Session tokens are stored as hashes. We do not ask for your Discord password.
 - The embed designs you create or import, including titles, descriptions, colors, footer text, fields, URLs, image references, categories, visibility settings, and template codes.
 - Template ownership and attribution references, including the Discord user ID of the original creator where applicable.
+- Your choice to display creator credit or publish anonymously.
 - Likes, template reports, moderation status, and limited technical identifiers used to apply rate limits and prevent abuse.
 
 Nights requests the Discord `identify` permission only. It does not need access to your Discord servers or server membership to provide the editor and template library. We do not store Discord OAuth access or refresh tokens as part of the planned sign-in design.
