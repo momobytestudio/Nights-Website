@@ -47,7 +47,7 @@ You may delete individual templates or request deletion of your Create Embed acc
 
 Operational backups and provider logs may persist for a limited period under provider retention systems before being overwritten. We will not use those backups to restore deleted content to normal service.
 
-To request help with a privacy matter, contact us through the [Kona Support Server](https://discord.gg/G3FEzu7ae2). Account deletion is available inside the website while you still have access to your guest session. Because guest profiles have no verified identity or recovery method, we may be unable to verify ownership or restore access after a session is lost. Do not send passwords, session cookies, or other authentication secrets.
+To request help with a privacy matter, contact us through the [Kona Support Server](https://discord.gg/G3FEzu7ae2). Account deletion is available inside the website while you are signed in. Discord OAuth provides a verified account identity for ownership checks. If you had an older, unlinked guest profile and lost its browser session before connecting Discord, we may be unable to restore access to that legacy profile. Do not send passwords, session cookies, or other authentication secrets.
 
 ## 6. Security
 
