@@ -122,7 +122,9 @@ function validEmbed(value) {
   };
 }
 function validTemplateTitle(value) {
-  return typeof value === "string" && value.trim().length > 0 && value.trim().length <= 80;
+  if (typeof value !== "string") return null;
+  const title = value.trim();
+  return title.length > 0 && title.length <= 80 ? title : null;
 }
 function makeShareCode() {
   let code = "";
@@ -346,7 +348,7 @@ export default {
           const result = await client.query(
             "INSERT INTO templates (owner_id,title,category,visibility,status,share_code,content,published_at,show_creator) " +
             "VALUES ($1,$2,$3,$4,'active',$5,$6,$7,$8) RETURNING *",
-            [auth.user.discord_user_id, title.trim(), category, visibility, code, JSON.stringify(content), visibility === "public" ? new Date() : null, body.show_creator !== false]
+            [auth.user.discord_user_id, title, category, visibility, code, JSON.stringify(content), visibility === "public" ? new Date() : null, body.show_creator !== false]
           );
           await client.query("COMMIT");
           return json(request, { template: { ...templateDto(result.rows[0]), creator: auth.user.username, creator_id: auth.user.discord_user_id, likes: 0, liked: false } }, 201);
@@ -378,7 +380,7 @@ export default {
           "UPDATE templates SET title=$1,category=$2,visibility=$3,share_code=CASE WHEN $3='private' THEN NULL WHEN share_code IS NULL THEN $4 ELSE share_code END," +
           "published_at=CASE WHEN $3='public' THEN COALESCE(published_at,now()) ELSE NULL END,content=$5,show_creator=$6,updated_at=now() " +
           "WHERE id=$7 AND owner_id=$8 AND status='active' RETURNING *",
-          [title.trim(), category, visibility, visibility === "private" ? null : await createShareCode(pool), JSON.stringify(content), body.show_creator !== false, templateMatch[1], auth.user.discord_user_id]
+          [title, category, visibility, visibility === "private" ? null : await createShareCode(pool), JSON.stringify(content), body.show_creator !== false, templateMatch[1], auth.user.discord_user_id]
         );
         if (!result.rowCount) return fail(request, 404, "template_not_found", "Template not found.");
         return json(request, { template: { ...templateDto(result.rows[0]), creator: auth.user.username, creator_id: auth.user.discord_user_id } });
