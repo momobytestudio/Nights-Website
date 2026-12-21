@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - feat/crembed-backend-api
+    paths:
+      - "api/**"
+      - ".github/workflows/deploy-crembed-function.yml"
   workflow_dispatch:
 
 permissions:
