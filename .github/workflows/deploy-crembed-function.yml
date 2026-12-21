@@ -75,10 +75,6 @@ jobs:
             exit 1
           fi
 
-          auth_status="$(curl --silent --show-error --fail "$FUNCTION_URL/auth/status")"
-          echo "$auth_status" | jq -e '(.configured | type) == "boolean"' >/dev/null
-          echo "OAuth configuration status endpoint passed."
-
           me_json="$(curl --silent --show-error --fail "$FUNCTION_URL/api/me")"
           echo "$me_json" | jq -e '.user == null' >/dev/null
           echo "Unauthenticated session endpoint passed."
@@ -86,3 +82,23 @@ jobs:
           gallery_json="$(curl --silent --show-error --fail "$FUNCTION_URL/api/templates")"
           echo "$gallery_json" | jq -e '(.templates | type) == "array"' >/dev/null
           echo "Public template gallery endpoint passed."
+
+          COOKIE_JAR="$(mktemp)"
+          guest_json="$(curl --silent --show-error --fail -c "$COOKIE_JAR" \
+            -H 'content-type: application/json' \
+            --data '{"name":"CI Guest Creator"}' "$FUNCTION_URL/auth/guest")"
+          echo "$guest_json" | jq -e '.user.username == "CI Guest Creator" and (.user.id | type) == "string"' >/dev/null
+          authenticated_json="$(curl --silent --show-error --fail -b "$COOKIE_JAR" "$FUNCTION_URL/api/me")"
+          echo "$authenticated_json" | jq -e '.user.username == "CI Guest Creator"' >/dev/null
+          echo "Guest profile creation and session lookup passed."
+
+          renamed_json="$(curl --silent --show-error --fail -b "$COOKIE_JAR" -c "$COOKIE_JAR" \
+            -H 'content-type: application/json' \
+            --data '{"name":"CI Guest Renamed"}' "$FUNCTION_URL/auth/guest")"
+          echo "$renamed_json" | jq -e '.user.username == "CI Guest Renamed"' >/dev/null
+          echo "Guest profile rename passed."
+
+          delete_json="$(curl --silent --show-error --fail -X DELETE -b "$COOKIE_JAR" "$FUNCTION_URL/api/account")"
+          echo "$delete_json" | jq -e '.ok == true' >/dev/null
+          echo "Guest account deletion passed."
+          rm -f "$COOKIE_JAR"
