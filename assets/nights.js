@@ -189,6 +189,7 @@
       state.user = result.user;
       const button = $("#discordLogin");
       const status = $("#accountStatus");
+      $("#accountDangerZone").hidden = !state.user;
       if (state.user) {
         status.textContent = "Signed in as " + (state.user.global_name || state.user.username);
         button.textContent = "Sign out";
@@ -226,6 +227,22 @@
   }
   $("#discordLogin").addEventListener("click", accountAction);
   $("#libraryLogin").addEventListener("click", startLogin);
+  $("#deleteAccount").addEventListener("click", async () => {
+    if (!state.user) return;
+    const confirmed = window.confirm("Delete your Nights account and all original templates? Imported copies owned by other users remain, but your creator attribution is removed. This cannot be undone.");
+    if (!confirmed) return;
+    try {
+      await api("/api/account", { method: "DELETE", body: "{}" });
+      state.user = null;
+      state.currentTemplateId = null;
+      localStorage.removeItem("nights-crembed-draft");
+      localStorage.removeItem("nights-pending-import");
+      await refreshMe();
+      await refreshLibrary();
+      showView("dashboard");
+      toast("Your Nights account and original templates were deleted.");
+    } catch (error) { toast(error.message); }
+  });
 
   function cardMarkup(template) {
     const category = escapeHTML(template.category || "other");
@@ -238,7 +255,7 @@
     return '<article class="community-card" data-category="' + category + '" data-name="' + title.toLowerCase() + '">' +
       '<div class="community-art" style="background:linear-gradient(135deg,' + color + '33,#171522 78%)">' +
       '<span class="art-tag">' + category.toUpperCase() + '</span><div class="art-lines"><i></i><i></i><i></i></div><div class="art-chip">✦</div></div>' +
-      '<div class="community-card-body"><div><b>' + title + '</b><small>' + creatorLine + '</small></div><span class="likes">♡ ' + Number(template.likes || 0) + '</span></div>' +
+      '<div class="community-card-body"><div><b>' + title + '</b><small>' + creatorLine + '</small></div><button class="like-button" type="button" data-like-id="' + id + '" aria-pressed="false">♡ ' + Number(template.likes || 0) + '</button></div>' +
       '<div class="community-card-foot"><span class="code-label">' + code + '</span><button class="small-import" data-import-id="' + id + '">Import ↗</button></div></article>';
   }
   async function refreshCommunity() {
@@ -254,7 +271,15 @@
       grid.innerHTML = state.templates.length
         ? state.templates.map(cardMarkup).join("")
         : '<div class="empty-state"><div class="empty-icon">✳</div><h2>The gallery is getting ready.</h2><p>There are no public templates here yet. Create an embed and publish it to be the first.</p><button class="outline-button" data-view="studio">Create a template ↗</button></div>';
-      $$("[data-import-id]", grid).forEach((button) => button.addEventListener("click", () => importTemplate(button.dataset.importId)));
+      $("[data-import-id]", grid).forEach((button) => button.addEventListener("click", () => importTemplate(button.dataset.importId)));
+      $("[data-like-id]", grid).forEach((button) => button.addEventListener("click", async () => {
+        if (!state.user) { toast("Sign in with Discord to like templates."); return startLogin(); }
+        try {
+          const result = await api("/api/templates/" + encodeURIComponent(button.dataset.likeId) + "/like", { method: "POST", body: "{}" });
+          button.textContent = (result.liked ? "♥ " : "♡ ") + result.likes;
+          button.setAttribute("aria-pressed", String(result.liked));
+        } catch (error) { toast(error.message); }
+      }));
       $$("[data-view]", grid).forEach((button) => button.addEventListener("click", () => showView(button.dataset.view)));
     } catch (error) {
       grid.innerHTML = '<div class="empty-state"><h2>Gallery unavailable.</h2><p>' + escapeHTML(error.message) + '</p><button class="outline-button" id="retryGallery">Try again</button></div>';
