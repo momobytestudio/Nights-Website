@@ -190,6 +190,7 @@
       const button = $("#creatorProfile");
       const status = $("#accountStatus");
       $("#accountDangerZone").hidden = !state.user;
+      $("#disconnectDiscord").hidden = !state.user?.discord_connected;
       if (state.user) {
         status.textContent = state.user.discord_connected ? "Discord: " + (state.user.global_name || state.user.username) : "Connect Discord to manage servers";
         button.textContent = state.user.discord_connected ? "Discord connected" : "Connect Discord";
@@ -211,6 +212,15 @@
     window.location.assign(API + "/auth/discord");
   }
   $("#creatorProfile").addEventListener("click", accountAction);
+  $("#disconnectDiscord").addEventListener("click", async () => {
+    if (!state.user?.discord_connected) return;
+    if (!window.confirm("Disconnect Discord? Your templates and saved server configurations will be kept, but you will need to reconnect to manage servers.")) return;
+    try {
+      await api("/auth/discord/disconnect", { method: "POST", body: "{}" });
+      await refreshMe();
+      toast("Discord disconnected. Your templates were kept.");
+    } catch (error) { toast(error.message); }
+  });
   $("#libraryLogin").addEventListener("click", setGuestName);
   $("#deleteAccount").addEventListener("click", async () => {
     if (!state.user) return;
@@ -258,7 +268,7 @@
         : '<div class="empty-state"><div class="empty-icon">✳</div><h2>The gallery is getting ready.</h2><p>There are no public templates here yet. Create an embed and publish it to be the first.</p><button class="outline-button" data-view="studio">Create a template ↗</button></div>';
       $$("[data-import-id]", grid).forEach((button) => button.addEventListener("click", () => importTemplate(button.dataset.importId)));
       $$("[data-like-id]", grid).forEach((button) => button.addEventListener("click", async () => {
-        if (!state.user) { toast("Choose a display name to like templates."); return setGuestName(); }
+        if (!state.user) { toast("Connect Discord to like templates."); return setGuestName(); }
         try {
           const result = await api("/api/templates/" + encodeURIComponent(button.dataset.likeId) + "/like", { method: "POST", body: "{}" });
           button.textContent = (result.liked ? "♥ " : "♡ ") + result.likes;
