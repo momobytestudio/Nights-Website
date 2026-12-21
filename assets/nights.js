@@ -398,7 +398,7 @@
         localStorage.setItem("nights-pending-import", normalized);
         $("#importMessage").textContent = "Found " + preview.template.title + ". Choose a display name to create your own editable copy.";
         $("#importMessage").style.color = "#d6c5ff";
-        toast("Template found. Sign in to import it.");
+        toast("Choose a display name to import it.");
         return;
       }
       const result = await api("/api/templates/code/" + encodeURIComponent(normalized) + "/import", { method: "POST", body: "{}" });
@@ -452,14 +452,6 @@
     } catch (error) { toast(error.message); }
   });
 
-  function processOAuthReturn() {
-    const params = new URLSearchParams(window.location.search);
-    const auth = params.get("auth");
-    if (!auth) return;
-    history.replaceState({}, "", window.location.pathname);
-    if (auth === "success") toast("Discord account connected.");
-    else toast("Discord sign-in could not be completed (" + auth.replace(/[^a-z_]/g, "") + ").");
-  }
   async function init() {
     try {
       const saved = JSON.parse(localStorage.getItem("nights-crembed-draft") || "null");
@@ -477,7 +469,6 @@
         renderFieldEditor(); renderButtonEditor();
       }
     } catch {}
-    processOAuthReturn();
     await refreshMe();
     renderFieldEditor(); renderButtonEditor();
     updatePreview();
