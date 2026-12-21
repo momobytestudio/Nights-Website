@@ -27,6 +27,9 @@ jobs:
           node --check api/index.mjs
           node --check assets/nights.js
           node --check assets/server-dashboard.js
+      - name: Install API dependencies
+        working-directory: api
+        run: npm install --omit=dev --no-audit --no-fund
       - name: Bundle Neon Function
         run: |
           npx --yes esbuild api/index.mjs --bundle --platform=node --target=node24 --format=esm --outfile=/tmp/create-embed-api.mjs
