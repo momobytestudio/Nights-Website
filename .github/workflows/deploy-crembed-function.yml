@@ -41,11 +41,29 @@ jobs:
       - name: Deploy to Nights schema-dev branch
         env:
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          DISCORD_CLIENT_SECRET: ${{ secrets.DISCORD_CLIENT_SECRET }}
+          DISCORD_TOKEN_ENCRYPTION_KEY: ${{ secrets.DISCORD_TOKEN_ENCRYPTION_KEY }}
+          KONA_INTEGRATION_KEY: ${{ secrets.KONA_INTEGRATION_KEY }}
+          DISCORD_CLIENT_ID: ${{ vars.DISCORD_CLIENT_ID }}
+          DISCORD_REDIRECT_URI: ${{ vars.DISCORD_REDIRECT_URI }}
         run: |
-          if [ -z "$NEON_API_KEY" ]; then
-            echo "::error::Missing repository Actions secret NEON_API_KEY. Add it under Settings > Secrets and variables > Actions, then push a commit to this branch to retry."
-            exit 1
-          fi
+          for name in NEON_API_KEY DISCORD_CLIENT_SECRET DISCORD_TOKEN_ENCRYPTION_KEY KONA_INTEGRATION_KEY DISCORD_CLIENT_ID DISCORD_REDIRECT_URI; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing required GitHub Actions secret/variable: $name. Check Settings > Secrets and variables > Actions."
+              exit 1
+            fi
+          done
+
+          # Build JSON without printing secret values into the Actions log.
+          ENV_JSON="$(jq -cn \
+            --arg client_secret "$DISCORD_CLIENT_SECRET" \
+            --arg encryption_key "$DISCORD_TOKEN_ENCRYPTION_KEY" \
+            --arg integration_key "$KONA_INTEGRATION_KEY" \
+            '{DISCORD_CLIENT_SECRET:$client_secret,DISCORD_TOKEN_ENCRYPTION_KEY:$encryption_key,KONA_INTEGRATION_KEY:$integration_key}')"
+          CONFIG_JSON="$(jq -cn \
+            --arg client_id "$DISCORD_CLIENT_ID" \
+            --arg redirect_uri "$DISCORD_REDIRECT_URI" \
+            '{DISCORD_CLIENT_ID:$client_id,DISCORD_REDIRECT_URI:$redirect_uri}')"
 
           curl --fail-with-body --silent --show-error \
             --request POST \
@@ -53,6 +71,8 @@ jobs:
             --header "Authorization: Bearer $NEON_API_KEY" \
             --form "zip=@crembed-function.zip;type=application/zip" \
             --form "runtime=nodejs24" \
+            --form-string "environment=$ENV_JSON" \
+            --form-string "config=$CONFIG_JSON" \
             --output deploy-response.json
 
           cat deploy-response.json
