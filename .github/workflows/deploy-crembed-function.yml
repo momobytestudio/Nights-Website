@@ -46,9 +46,8 @@ jobs:
           # Accept the canonical name or known spelling variants in Actions secrets or variables.
           KONA_INTEGRATION_KEY: ${{ secrets.KONA_INTEGRATION_KEY || secrets.KONA_INTEGRARION_KEY || secrets.KONA_INTEREGATION_KEY || vars.KONA_INTEGRATION_KEY || vars.KONA_INTEGRARION_KEY || vars.KONA_INTEREGATION_KEY }}
           DISCORD_CLIENT_ID: ${{ vars.DISCORD_CLIENT_ID }}
-          DISCORD_REDIRECT_URI: ${{ vars.DISCORD_REDIRECT_URI }}
         run: |
-          for name in NEON_API_KEY DISCORD_CLIENT_SECRET DISCORD_TOKEN_ENCRYPTION_KEY KONA_INTEGRATION_KEY DISCORD_CLIENT_ID DISCORD_REDIRECT_URI; do
+          for name in NEON_API_KEY DISCORD_CLIENT_SECRET DISCORD_TOKEN_ENCRYPTION_KEY KONA_INTEGRATION_KEY DISCORD_CLIENT_ID; do
             if [ -z "${!name}" ]; then
               echo "::error::Missing required GitHub Actions secret/variable: $name. For Kona integration, add KONA_INTEGRATION_KEY under Repository secrets (or variables). No deployment was performed."
               exit 1
@@ -63,7 +62,7 @@ jobs:
             '{DISCORD_CLIENT_SECRET:$client_secret,DISCORD_TOKEN_ENCRYPTION_KEY:$encryption_key,KONA_INTEGRATION_KEY:$integration_key}')"
           CONFIG_JSON="$(jq -cn \
             --arg client_id "$DISCORD_CLIENT_ID" \
-            --arg redirect_uri "$DISCORD_REDIRECT_URI" \
+            --arg redirect_uri "https://api.nights.run.place/auth/discord/callback" \
             '{DISCORD_CLIENT_ID:$client_id,DISCORD_REDIRECT_URI:$redirect_uri}')"
 
           curl --fail-with-body --silent --show-error \
@@ -78,7 +77,7 @@ jobs:
 
           cat deploy-response.json
 
-          FUNCTION_URL="https://br-aged-snow-bictwk13-crembedapi.compute.c-5.ap-southeast-1.aws.neon.tech"
+          FUNCTION_URL="https://api.nights.run.place"
           HEALTH_OK=0
           for attempt in $(seq 1 60); do
             health_json="$(curl --silent --show-error --fail "$FUNCTION_URL/health" || true)"
