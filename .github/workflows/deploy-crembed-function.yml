@@ -43,8 +43,8 @@ jobs:
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
           DISCORD_CLIENT_SECRET: ${{ secrets.DISCORD_CLIENT_SECRET }}
           DISCORD_TOKEN_ENCRYPTION_KEY: ${{ secrets.DISCORD_TOKEN_ENCRYPTION_KEY }}
-          # Accept the canonical name, the common spelling typo, or an Actions variable.
-          KONA_INTEGRATION_KEY: ${{ secrets.KONA_INTEGRATION_KEY || secrets.KONA_INTEGRARION_KEY || vars.KONA_INTEGRATION_KEY || vars.KONA_INTEGRARION_KEY }}
+          # Accept the canonical name or known spelling variants in Actions secrets or variables.
+          KONA_INTEGRATION_KEY: ${{ secrets.KONA_INTEGRATION_KEY || secrets.KONA_INTEGRARION_KEY || secrets.KONA_INTEREGATION_KEY || vars.KONA_INTEGRATION_KEY || vars.KONA_INTEGRARION_KEY || vars.KONA_INTEREGATION_KEY }}
           DISCORD_CLIENT_ID: ${{ vars.DISCORD_CLIENT_ID }}
           DISCORD_REDIRECT_URI: ${{ vars.DISCORD_REDIRECT_URI }}
         run: |
