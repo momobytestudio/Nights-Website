@@ -276,7 +276,7 @@
         } catch (error) { toast(error.message); }
       }));
       $$("[data-report-id]", grid).forEach((button) => button.addEventListener("click", () => {
-        if (!state.user) { toast("Choose a display name to report a template."); return setGuestName(); }
+        if (!state.user) { toast("Connect Discord to report a template."); return setGuestName(); }
         state.reportingTemplateId = button.dataset.reportId;
         $("#reportDialog").showModal();
       }));
@@ -330,7 +330,7 @@
   }
   async function saveTemplate(visibility) {
     if (!state.user) {
-      toast("Choose a display name before saving templates.");
+      toast("Connect Discord to save templates.");
       return null;
     }
     const body = {
