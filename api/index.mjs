@@ -77,15 +77,58 @@ async function readBody(request) {
 }
 function validEmbed(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const allowed = new Set(["title", "description", "footer", "color", "author", "url", "fields", "buttons"]);
+  if (Object.keys(value).some((key) => !allowed.has(key))) return null;
   const title = typeof value.title === "string" ? value.title.trim() : "";
   const description = typeof value.description === "string" ? value.description : "";
   const footer = typeof value.footer === "string" ? value.footer : "";
+  const author = typeof value.author === "string" ? value.author.trim() : "";
+  const url = typeof value.url === "string" ? value.url.trim() : "";
   const color = typeof value.color === "string" ? value.color : "#9B83FF";
-  if (title.length > 256 || description.length > 4000 || footer.length > 2048) return null;
-  if (!/^#[0-9a-fA-F]{6}$/.test(color)) return null;
-  if (Object.keys(value).some((key) => !["title", "description", "footer", "color"].includes(key))) return null;
-  if (!title && !description) return null;
-  return { version: 1, title, description, footer, color: color.toUpperCase() };
+  const fields = Array.isArray(value.fields) ? value.fields : [];
+  const buttons = Array.isArray(value.buttons) ? value.buttons : [];
+  if (title.length > 256 || description.length > 4000 || footer.length > 2048 || author.length > 256 || url.length > 2048) return null;
+  if (!/^#[0-9a-fA-F]{6}$/.test(color) || fields.length > 25 || buttons.length > 5) return null;
+  if (url) {
+    try { const parsed = new URL(url); if (parsed.protocol !== "https:" || parsed.username || parsed.password) return null; }
+    catch { return null; }
+  }
+  const cleanFields = [];
+  for (const field of fields) {
+    if (!field || typeof field !== "object" || Array.isArray(field)) return null;
+    if (Object.keys(field).some((key) => !["name", "value", "inline"].includes(key))) return null;
+    if (typeof field.name !== "string" || typeof field.value !== "string") return null;
+    const name = field.name.trim(), text = field.value;
+    if (!name || !text.trim() || name.length > 256 || text.length > 1024) return null;
+    if (field.inline !== undefined && typeof field.inline !== "boolean") return null;
+    cleanFields.push({ name, value: text, inline: field.inline === true });
+  }
+  const cleanButtons = [];
+  for (const button of buttons) {
+    if (!button || typeof button !== "object" || Array.isArray(button)) return null;
+    if (Object.keys(button).some((key) => !["label", "url"].includes(key))) return null;
+    if (typeof button.label !== "string" || typeof button.url !== "string") return null;
+    const label = button.label.trim(), target = button.url.trim();
+    if (!label || label.length > 80 || target.length > 2048) return null;
+    try { const parsed = new URL(target); if (parsed.protocol !== "https:" || parsed.username || parsed.password) return null; }
+    catch { return null; }
+    cleanButtons.push({ label, url: target });
+  }
+  const totalText = title.length + description.length + footer.length + author.length +
+    cleanFields.reduce((sum, field) => sum + field.name.length + field.value.length, 0);
+  if (totalText > 6000) return null;
+  if (!title && !description && !author && cleanFields.length === 0) return null;
+  return {
+    version: 1,
+    title,
+    description,
+    footer,
+    color: color.toUpperCase(),
+    author,
+    url,
+    fields: cleanFields,
+    buttons: cleanButtons
+  };
 }
 function validTemplateTitle(value) {
   return typeof value === "string" && value.trim().length > 0 && value.trim().length <= 80;
