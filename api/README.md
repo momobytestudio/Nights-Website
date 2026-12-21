@@ -26,7 +26,7 @@ No Discord OAuth credentials are required. Creators use guest profiles with a ch
 
 - Guest session tokens are random and only SHA-256 hashes are stored in Postgres. Display names are labels, not authentication secrets.
 - Session cookies are Secure, HttpOnly, SameSite=Lax, and host-only.
-- - API requests are restricted to the configured website origin; JSON bodies are size-limited.
+- API requests are restricted to the configured website origin; JSON bodies are size-limited.
 - Server-side validation supports title, description, author, HTTPS embed links, footer, color, up to 25 fields, and up to five HTTPS link buttons; Discord's text-length limits are enforced.
 - Public and unlisted templates receive random share codes; private templates do not.
 - Importing creates a separate editable copy. Deleting an original does not delete imported copies.
