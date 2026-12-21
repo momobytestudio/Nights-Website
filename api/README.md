@@ -26,8 +26,7 @@ No Discord OAuth credentials are required. Creators use guest profiles with a ch
 
 - Guest session tokens are random and only SHA-256 hashes are stored in Postgres. Display names are labels, not authentication secrets.
 - Session cookies are Secure, HttpOnly, SameSite=Lax, and host-only.
-- OAuth state is one-use and expires after ten minutes.
-- API requests are restricted to the configured website origin; JSON bodies are size-limited.
+- - API requests are restricted to the configured website origin; JSON bodies are size-limited.
 - Server-side validation supports title, description, author, HTTPS embed links, footer, color, up to 25 fields, and up to five HTTPS link buttons; Discord's text-length limits are enforced.
 - Public and unlisted templates receive random share codes; private templates do not.
 - Importing creates a separate editable copy. Deleting an original does not delete imported copies.
@@ -39,4 +38,4 @@ No Discord OAuth credentials are required. Creators use guest profiles with a ch
 
 The GitHub Actions workflow builds the Node.js 24 function bundle, deploys it to the Nights `schema-dev` branch, and checks `/health` until the database responds. The production website is not deployed by this workflow.
 
-Do not merge the draft pull request or point the production website at this backend until OAuth is configured and end-to-end sign-in, save, publish, import, delete, and account-deletion tests pass.
+Do not merge the draft pull request or point the production website at this backend until guest-profile creation/rename and the full save, publish, import, like, report, logout, and account-deletion flows pass.
