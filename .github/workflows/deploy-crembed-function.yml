@@ -1,12 +1,10 @@
 name: Deploy CreMbed Neon Function
 
 on:
-  workflow_dispatch:
   push:
     branches:
       - feat/crembed-backend-api
-    paths:
-      - .github/workflows/deploy-crembed-function.yml
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -41,7 +39,7 @@ jobs:
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
         run: |
           if [ -z "$NEON_API_KEY" ]; then
-            echo "::error::Missing repository Actions secret NEON_API_KEY. Add it under Settings > Secrets and variables > Actions, then rerun this workflow."
+            echo "::error::Missing repository Actions secret NEON_API_KEY. Add it under Settings > Secrets and variables > Actions, then push a commit to this branch to retry."
             exit 1
           fi
 
