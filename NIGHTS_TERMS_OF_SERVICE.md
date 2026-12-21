@@ -3,7 +3,7 @@
 **Effective date:** December 21, 2026  
 **Last updated:** December 21, 2026
 
-These Terms govern your use of Nights CreMbed Studio, operated by MomoByte Studio ("we", "us", or "our"). By signing in or using the template service, you agree to these Terms.
+These Terms govern your use of Nights CreMbed Studio, operated by MomoByte Studio ("we", "us", or "our"). By creating a guest creator profile or using the template service, you agree to these Terms.
 
 ## 1. Eligibility and Discord
 
@@ -35,14 +35,18 @@ You may delete your account and individual templates. When an account is deleted
 
 Templates already imported by other users remain as independent copies and continue to work. The original creator's identifying attribution is removed when the account is deleted; a neutral attribution may be shown instead. Deleting an individual original template does not delete independent copies already imported by others.
 
-## 7. Availability and changes
+## 7. Guest profiles
+
+Guest profiles use a browser session and a chosen display name. Display names are not unique identifiers or proof of identity. Nights does not currently provide passwords, email-based recovery, or cross-device profile recovery. If you clear the relevant browser cookies, lose the session, or switch browsers/devices, you may lose access to your profile and private templates. Keep your own copies of important work.
+
+## 8. Availability and changes
 
 Nights is provided on an "as available" basis. We may change, suspend, limit, or discontinue features, and we do not guarantee permanent storage or uninterrupted access. Keep your own copies of important work.
 
-## 8. Disclaimer and liability
+## 9. Disclaimer and liability
 
 To the maximum extent permitted by applicable law, Nights is provided without warranties of any kind. MomoByte Studio is not responsible for user-generated content, third-party services, or losses arising from users' reliance on shared templates. Nothing in these Terms excludes liability that cannot lawfully be excluded.
 
-## 9. Changes and contact
+## 10. Changes and contact
 
 We may update these Terms and revise the effective or last-updated date. Continued use after an update takes effect means you accept the revised Terms to the extent permitted by law. For questions, reports, or requests, contact MomoByte Studio through the [Kona Support Server](https://discord.gg/G3FEzu7ae2).
