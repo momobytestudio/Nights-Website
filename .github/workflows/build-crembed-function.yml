@@ -1,0 +1,49 @@
+name: Build CreMbed Neon Function
+
+on:
+  push:
+    branches:
+      - feat/crembed-backend-api
+    paths:
+      - "api/**"
+      - ".github/workflows/build-crembed-function.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install production dependencies
+        working-directory: api
+        run: npm install --omit=dev --no-audit --no-fund
+
+      - name: Bundle function and dependencies
+        run: |
+          npx --yes esbuild api/index.mjs \
+            --bundle \
+            --platform=node \
+            --target=node24 \
+            --format=esm \
+            --banner:js="import{createRequire as ___cr}from'module';import{fileURLToPath as ___f}from'url';import{dirname as ___d}from'path';const require=___cr(import.meta.url);const __filename=___f(import.meta.url);const __dirname=___d(__filename);" \
+            --outfile=dist/index.mjs
+          cd dist
+          zip -j ../crembed-function.zip index.mjs
+
+      - name: Upload deployable Neon ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: crembed-neon-function
+          path: crembed-function.zip
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,141 @@
+name: Deploy CreMbed Neon Function
+
+on:
+  push:
+    branches:
+      - feat/crembed-backend-api
+    paths:
+      - "api/**"
+      - ".github/workflows/deploy-crembed-function.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out backend branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/crembed-backend-api
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install API dependencies
+        working-directory: api
+        run: npm install --omit=dev --no-audit --no-fund
+
+      - name: Bundle Neon Function
+        run: |
+          mkdir -p dist
+          npx --yes esbuild api/index.mjs --bundle --platform=node --target=node24 --format=esm --banner:js="import{createRequire as ___cr}from'module';import{fileURLToPath as ___f}from'url';import{dirname as ___d}from'path';const require=___cr(import.meta.url);const __filename=___f(import.meta.url);const __dirname=___d(__filename);" --outfile=dist/index.mjs
+          cd dist
+          zip -j ../crembed-function.zip index.mjs
+
+      - name: Deploy to Nights schema-dev branch
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+        run: |
+          if [ -z "$NEON_API_KEY" ]; then
+            echo "::error::Missing repository Actions secret NEON_API_KEY. Add it under Settings > Secrets and variables > Actions, then push a commit to this branch to retry."
+            exit 1
+          fi
+
+          curl --fail-with-body --silent --show-error \
+            --request POST \
+            "https://console.neon.tech/api/v2/projects/crimson-wildflower-59306210/branches/br-aged-snow-bictwk13/functions/crembedapi/deployments" \
+            --header "Authorization: Bearer $NEON_API_KEY" \
+            --form "zip=@crembed-function.zip;type=application/zip" \
+            --form "runtime=nodejs24" \
+            --output deploy-response.json
+
+          cat deploy-response.json
+
+          FUNCTION_URL="https://br-aged-snow-bictwk13-crembedapi.compute.c-5.ap-southeast-1.aws.neon.tech"
+          HEALTH_OK=0
+          for attempt in $(seq 1 60); do
+            health_json="$(curl --silent --show-error --fail "$FUNCTION_URL/health" || true)"
+            if [ -n "$health_json" ] && echo "$health_json" | jq -e '.ok == true and .database == "connected" and .version == 3' >/dev/null; then
+              echo "Neon Function health check passed:"
+              echo "$health_json" | jq .
+              HEALTH_OK=1
+              break
+            fi
+            echo "Waiting for API/database health (check $attempt/60)"
+            sleep 10
+          done
+
+          if [ "$HEALTH_OK" -ne 1 ]; then
+            echo "::error::Timed out waiting for the deployed function to pass its database health check."
+            exit 1
+          fi
+
+          me_json="$(curl --silent --show-error --fail "$FUNCTION_URL/api/me")"
+          echo "$me_json" | jq -e '.user == null' >/dev/null
+          echo "Unauthenticated session endpoint passed."
+
+          gallery_json="$(curl --silent --show-error --fail "$FUNCTION_URL/api/templates")"
+          echo "$gallery_json" | jq -e '(.templates | type) == "array"' >/dev/null
+          echo "Public template gallery endpoint passed."
+
+          COOKIE_JAR="$(mktemp)"
+          SECOND_COOKIE_JAR="$(mktemp)"
+          guest_json="$(curl --silent --show-error --fail -c "$COOKIE_JAR" \
+            -H 'content-type: application/json' \
+            --data '{"name":"CI Guest Creator"}' "$FUNCTION_URL/auth/guest")"
+          echo "$guest_json" | jq -e '.user.username == "CI Guest Creator" and (.user.id | type) == "string"' >/dev/null
+          authenticated_json="$(curl --silent --show-error --fail -b "$COOKIE_JAR" "$FUNCTION_URL/api/me")"
+          echo "$authenticated_json" | jq -e '.user.username == "CI Guest Creator"' >/dev/null
+          echo "Guest profile creation and session lookup passed."
+
+          renamed_json="$(curl --silent --show-error --fail -b "$COOKIE_JAR" -c "$COOKIE_JAR" \
+            -H 'content-type: application/json' \
+            --data '{"name":"CI Guest Owner"}' "$FUNCTION_URL/auth/guest")"
+          echo "$renamed_json" | jq -e '.user.username == "CI Guest Owner"' >/dev/null
+          echo "Guest profile rename passed."
+
+          template_json="$(curl --silent --show-error --fail -b "$COOKIE_JAR" \
+            -H 'content-type: application/json' \
+            --data '{"title":"CI Guest Smoke Test","category":"other","visibility":"public","content":{"title":"CI Guest Embed","description":"End-to-end test","footer":"","color":"#9B83FF","author":"","url":"","fields":[],"buttons":[]},"show_creator":true}' \
+            "$FUNCTION_URL/api/templates")"
+          TEMPLATE_ID="$(echo "$template_json" | jq -r '.template.id')"
+          SHARE_CODE="$(echo "$template_json" | jq -r '.template.share_code')"
+          test -n "$TEMPLATE_ID" && test "$TEMPLATE_ID" != "null"
+          test -n "$SHARE_CODE" && test "$SHARE_CODE" != "null"
+          echo "Public template creation and share-code generation passed."
+
+          second_guest="$(curl --silent --show-error --fail -c "$SECOND_COOKIE_JAR" \
+            -H 'content-type: application/json' \
+            --data '{"name":"CI Guest Importer"}' "$FUNCTION_URL/auth/guest")"
+          echo "$second_guest" | jq -e '.user.username == "CI Guest Importer"' >/dev/null
+          imported_json="$(curl --silent --show-error --fail -b "$SECOND_COOKIE_JAR" \
+            -H 'content-type: application/json' --data '{}' \
+            "$FUNCTION_URL/api/templates/code/$SHARE_CODE/import")"
+          IMPORTED_ID="$(echo "$imported_json" | jq -r '.template.id')"
+          test -n "$IMPORTED_ID" && test "$IMPORTED_ID" != "null"
+          echo "Template import by share code passed."
+
+          like_json="$(curl --silent --show-error --fail -b "$SECOND_COOKIE_JAR" \
+            -H 'content-type: application/json' --data '{}' \
+            "$FUNCTION_URL/api/templates/$TEMPLATE_ID/like")"
+          echo "$like_json" | jq -e '.liked == true and .likes >= 1' >/dev/null
+          report_json="$(curl --silent --show-error --fail -b "$SECOND_COOKIE_JAR" \
+            -H 'content-type: application/json' \
+            --data '{"reason":"other","details":"Automated smoke test"}' \
+            "$FUNCTION_URL/api/templates/$TEMPLATE_ID/report")"
+          echo "$report_json" | jq -e '.ok == true' >/dev/null
+          echo "Template like and report passed."
+
+          second_delete="$(curl --silent --show-error --fail -X DELETE -b "$SECOND_COOKIE_JAR" \
+            -H 'content-type: application/json' "$FUNCTION_URL/api/account")"
+          echo "$second_delete" | jq -e '.ok == true' >/dev/null
+          owner_delete="$(curl --silent --show-error --fail -X DELETE -b "$COOKIE_JAR" \
+            -H 'content-type: application/json' "$FUNCTION_URL/api/account")"
+          echo "$owner_delete" | jq -e '.ok == true' >/dev/null
+          echo "Guest account deletion and cleanup passed."
+          rm -f "$COOKIE_JAR" "$SECOND_COOKIE_JAR"
