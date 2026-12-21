@@ -1,5 +1,5 @@
 import pg from "pg";
-import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, randomUUID, timingSafeEqual, createCipheriv, createDecipheriv } from "node:crypto";
 
 const pool = new pg.Pool({
   connectionString: process.env.DATABASE_URL,
@@ -225,6 +225,61 @@ function validMessageConfig(value) {
   if (channelId && !/^\d{17,20}$/.test(channelId)) return null;
   return { version: 1, type: value.type, enabled: value.enabled !== false, channel_id: channelId, content, embed: payload };
 }
+function oauthEncryptionKey() {
+  const key = Buffer.from(process.env.DISCORD_TOKEN_ENCRYPTION_KEY || "", "base64");
+  if (key.length !== 32) throw new Error("Discord token encryption is not configured.");
+  return key;
+}
+function encryptOAuthToken(value) {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", oauthEncryptionKey(), iv);
+  const encrypted = Buffer.concat([cipher.update(JSON.stringify(value), "utf8"), cipher.final()]);
+  return [iv.toString("base64url"), cipher.getAuthTag().toString("base64url"), encrypted.toString("base64url")].join(".");
+}
+function decryptOAuthToken(value) {
+  const [iv, tag, encrypted] = String(value || "").split(".");
+  if (!iv || !tag || !encrypted) throw new Error("Stored Discord authorization is invalid.");
+  const decipher = createDecipheriv("aes-256-gcm", oauthEncryptionKey(), Buffer.from(iv, "base64url"));
+  decipher.setAuthTag(Buffer.from(tag, "base64url"));
+  return JSON.parse(Buffer.concat([decipher.update(Buffer.from(encrypted, "base64url")), decipher.final()]).toString("utf8"));
+}
+async function refreshManagedGuilds(userId) {
+  const stored = await pool.query("SELECT discord_oauth_token,discord_token_expires_at FROM users WHERE discord_user_id=$1", [userId]);
+  if (!stored.rowCount || !stored.rows[0].discord_oauth_token) throw Object.assign(new Error("Reconnect Discord to refresh your server permissions."), { status: 401 });
+  let token = decryptOAuthToken(stored.rows[0].discord_oauth_token);
+  let expiresAt = new Date(stored.rows[0].discord_token_expires_at || 0);
+  if (!Number.isFinite(expiresAt.getTime()) || expiresAt.getTime() < Date.now() + 60000) {
+    const refreshed = await fetch("https://discord.com/api/oauth2/token", {
+      method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: process.env.DISCORD_CLIENT_ID || "",
+        client_secret: process.env.DISCORD_CLIENT_SECRET || "",
+        grant_type: "refresh_token",
+        refresh_token: token.refresh_token || ""
+      })
+    });
+    if (!refreshed.ok) throw Object.assign(new Error("Reconnect Discord to refresh your server permissions."), { status: 401 });
+    const next = await refreshed.json();
+    token = { access_token: next.access_token, refresh_token: next.refresh_token || token.refresh_token };
+    expiresAt = new Date(Date.now() + Number(next.expires_in || 0) * 1000);
+    await pool.query("UPDATE users SET discord_oauth_token=$1,discord_token_expires_at=$2,updated_at=now() WHERE discord_user_id=$3",
+      [encryptOAuthToken(token), expiresAt, userId]);
+  }
+  const response = await fetch("https://discord.com/api/users/@me/guilds", { headers: { authorization: "Bearer " + token.access_token } });
+  if (!response.ok) throw Object.assign(new Error("Reconnect Discord to refresh your server permissions."), { status: 401 });
+  const rows = await response.json();
+  const guilds = rows.filter((guild) => {
+    try {
+      const permissions = BigInt(guild.permissions || "0");
+      return guild.owner === true || (permissions & 0x8n) !== 0n || (permissions & 0x20n) !== 0n;
+    } catch { return false; }
+  }).slice(0, 250).map((guild) => ({
+    id: String(guild.id), name: String(guild.name || "Unknown server").slice(0, 100),
+    icon: guild.icon || null, owner: guild.owner === true, permissions: String(guild.permissions || "0")
+  }));
+  await pool.query("UPDATE users SET managed_guilds=$1::jsonb,updated_at=now() WHERE discord_user_id=$2", [JSON.stringify(guilds), userId]);
+  return guilds;
+}
 async function hasGuildManagePermission(user, guildId) {
   if (!user?.discord_account_id || !Array.isArray(user.managed_guilds)) return false;
   const guild = user.managed_guilds.find((item) => item.id === guildId);
@@ -339,6 +394,8 @@ export default {
           icon: guild.icon || null, owner: guild.owner === true, permissions: String(guild.permissions || "0")
         }));
         const avatar = profile.avatar || null;
+        const encryptedOAuthToken = encryptOAuthToken({ access_token: tokenData.access_token, refresh_token: tokenData.refresh_token });
+        const oauthExpiresAt = new Date(Date.now() + Number(tokenData.expires_in || 0) * 1000);
         const username = String(profile.username || "Discord user").slice(0, 32);
         const globalName = String(profile.global_name || profile.username || "Discord user").slice(0, 64);
         const client = await pool.connect();
@@ -360,15 +417,15 @@ export default {
             }
           } else if (stateRow.rows[0].guest_user_id) {
             userId = stateRow.rows[0].guest_user_id;
-            await client.query("UPDATE users SET discord_account_id=$1,username=$2,global_name=$3,avatar_hash=$4,managed_guilds=$5::jsonb,updated_at=now() WHERE discord_user_id=$6",
-              [String(profile.id), username, globalName, avatar, JSON.stringify(managedGuilds), userId]);
+            await client.query("UPDATE users SET discord_account_id=$1,username=$2,global_name=$3,avatar_hash=$4,managed_guilds=$5::jsonb,discord_oauth_token=$6,discord_token_expires_at=$7,updated_at=now() WHERE discord_user_id=$8",
+              [String(profile.id), username, globalName, avatar, JSON.stringify(managedGuilds), encryptedOAuthToken, oauthExpiresAt, userId]);
           } else {
             userId = randomInternalUserId();
-            await client.query("INSERT INTO users (discord_user_id,discord_account_id,username,global_name,avatar_hash,managed_guilds) VALUES ($1,$2,$3,$4,$5,$6::jsonb)",
-              [userId, String(profile.id), username, globalName, avatar, JSON.stringify(managedGuilds)]);
+            await client.query("INSERT INTO users (discord_user_id,discord_account_id,username,global_name,avatar_hash,managed_guilds,discord_oauth_token,discord_token_expires_at) VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7,$8)",
+              [userId, String(profile.id), username, globalName, avatar, JSON.stringify(managedGuilds), encryptedOAuthToken, oauthExpiresAt]);
           }
-          await client.query("UPDATE users SET discord_account_id=$1,username=$2,global_name=$3,avatar_hash=$4,managed_guilds=$5::jsonb,updated_at=now() WHERE discord_user_id=$6",
-            [String(profile.id), username, globalName, avatar, JSON.stringify(managedGuilds), userId]);
+          await client.query("UPDATE users SET discord_account_id=$1,username=$2,global_name=$3,avatar_hash=$4,managed_guilds=$5::jsonb,discord_oauth_token=$6,discord_token_expires_at=$7,updated_at=now() WHERE discord_user_id=$8",
+            [String(profile.id), username, globalName, avatar, JSON.stringify(managedGuilds), encryptedOAuthToken, oauthExpiresAt, userId]);
           await client.query("COMMIT");
         } catch (error) { await client.query("ROLLBACK").catch(() => {}); throw error; }
         finally { client.release(); }
@@ -384,13 +441,15 @@ export default {
       if (method === "GET" && path === "/api/guilds") {
         const auth = await requireUser(request); if (auth.error) return auth.error;
         if (!auth.user.discord_account_id) return fail(request, 403, "discord_required", "Connect a Discord account to manage servers.");
-        return json(request, { guilds: Array.isArray(auth.user.managed_guilds) ? auth.user.managed_guilds : [] });
+        const guilds = await refreshManagedGuilds(auth.user.discord_user_id);
+        return json(request, { guilds });
       }
 
       const guildConfigMatch = path.match(/^\/api\/guilds\/(\d{17,20})\/messages\/([a-z_]+)$/);
       if (guildConfigMatch && (method === "GET" || method === "PUT")) {
         const auth = await requireUser(request); if (auth.error) return auth.error;
         const [, guildId, messageType] = guildConfigMatch;
+        auth.user.managed_guilds = await refreshManagedGuilds(auth.user.discord_user_id);
         if (!await hasGuildManagePermission(auth.user, guildId)) return fail(request, 403, "guild_permission_required", "You need Manage Server or Administrator permission for this server.");
         if (!["welcome", "goodbye", "boost", "ticket", "reaction_roles"].includes(messageType)) return fail(request, 400, "invalid_message_type", "That message type is not supported.");
         if (method === "GET") {
