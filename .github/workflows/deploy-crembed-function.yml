@@ -71,3 +71,15 @@ jobs:
           echo "::error::Timed out waiting for the deployed function to pass its database health check."
           echo "The Neon deployment request was accepted, but /health did not confirm a working database connection."
           exit 1
+
+          auth_status="$(curl --silent --show-error --fail "$FUNCTION_URL/auth/status")"
+          echo "$auth_status" | jq -e '(.configured | type) == "boolean"' >/dev/null
+          echo "OAuth configuration status endpoint passed."
+
+          me_json="$(curl --silent --show-error --fail "$FUNCTION_URL/api/me")"
+          echo "$me_json" | jq -e '.user == null' >/dev/null
+          echo "Unauthenticated session endpoint passed."
+
+          gallery_json="$(curl --silent --show-error --fail "$FUNCTION_URL/api/templates")"
+          echo "$gallery_json" | jq -e '(.templates | type) == "array"' >/dev/null
+          echo "Public template gallery endpoint passed."
