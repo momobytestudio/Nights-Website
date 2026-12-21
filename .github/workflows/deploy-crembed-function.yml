@@ -53,24 +53,18 @@ jobs:
 
           cat deploy-response.json
 
+          FUNCTION_URL="https://br-aged-snow-bictwk13-crembedapi.compute.c-5.ap-southeast-1.aws.neon.tech"
           for attempt in $(seq 1 60); do
-            status_json="$(curl --fail-with-body --silent --show-error \
-              --header "Authorization: Bearer $NEON_API_KEY" \
-              "https://console.neon.tech/api/v2/projects/crimson-wildflower-59306210/branches/br-aged-snow-bictwk13/functions/crembedapi")"
-            echo "$status_json" > function-status.json
-            status="$(echo "$status_json" | jq -r '.data.current_deployment.status // .current_deployment.status // .status // empty')"
-            echo "Deployment status: ${status:-unknown} (check $attempt/60)"
-            if [ "$status" = "completed" ]; then
-              echo "$status_json" | jq .
+            health_json="$(curl --silent --show-error --fail "$FUNCTION_URL/health" || true)"
+            if [ -n "$health_json" ] && echo "$health_json" | jq -e '.ok == true and .database == "connected"' >/dev/null; then
+              echo "Neon Function health check passed:"
+              echo "$health_json" | jq .
               exit 0
             fi
-            if [ "$status" = "failed" ]; then
-              echo "$status_json" | jq .
-              exit 1
-            fi
+            echo "Waiting for API/database health (check $attempt/60)"
             sleep 10
           done
 
-          echo "::error::Timed out waiting for Neon deployment to complete."
-          cat function-status.json
+          echo "::error::Timed out waiting for the deployed function to pass its database health check."
+          echo "The Neon deployment request was accepted, but /health did not confirm a working database connection."
           exit 1
