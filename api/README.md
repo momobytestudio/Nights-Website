@@ -1,10 +1,12 @@
 # Nights CreMbed API
 
-This API is deployed as a Neon Function against the dedicated `nights` database. It must never use Kona's production database.
+This API is intended to run as a Neon Function against the dedicated `nights` database. It must never use Kona's production database.
 
-## Current deployment
+## Current state
 
-The initial deployment exposes `GET /health`, which verifies database connectivity. Discord OAuth and template routes are not enabled yet.
+The source currently contains a minimal health endpoint and a deliberate OAuth-not-configured response. The Neon Function deployment is **not active yet**: the first build did not include the Node PostgreSQL driver (`pg`), so the runtime could not load the bundle. Do not point the production website at it.
+
+The database schema exists on the isolated `schema-dev` branch. OAuth, sessions, template CRUD, publishing, imports, reporting, and account deletion still need implementation and verification before launch.
 
 ## Required configuration for the next phase
 
