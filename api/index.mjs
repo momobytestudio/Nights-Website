@@ -79,6 +79,9 @@ function validEmbed(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const allowed = new Set(["title", "description", "footer", "color", "author", "url", "fields", "buttons"]);
   if (Object.keys(value).some((key) => !allowed.has(key))) return null;
+  if (["title", "description", "footer", "color", "author", "url"].some((key) => value[key] !== undefined && typeof value[key] !== "string")) return null;
+  if (value.fields !== undefined && !Array.isArray(value.fields)) return null;
+  if (value.buttons !== undefined && !Array.isArray(value.buttons)) return null;
   const title = typeof value.title === "string" ? value.title.trim() : "";
   const description = typeof value.description === "string" ? value.description : "";
   const footer = typeof value.footer === "string" ? value.footer : "";
