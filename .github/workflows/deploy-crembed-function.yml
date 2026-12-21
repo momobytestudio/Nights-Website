@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/crembed-backend-api
+      - feat/create-embed-discord-server-customization
     paths:
       - "api/**"
       - ".github/workflows/deploy-crembed-function.yml"
@@ -19,7 +20,7 @@ jobs:
       - name: Check out backend branch
         uses: actions/checkout@v4
         with:
-          ref: feat/crembed-backend-api
+          ref: ${{ github.ref_name }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
