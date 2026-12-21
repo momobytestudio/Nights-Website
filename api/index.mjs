@@ -554,6 +554,21 @@ export default {
 
       if (method === "POST" && path === "/auth/discord/disconnect") {
         const auth = await requireUser(request); if (auth.error) return auth.error;
+        const stored = await pool.query("SELECT discord_oauth_token FROM users WHERE discord_user_id=$1", [auth.user.discord_user_id]);
+        if (stored.rows[0]?.discord_oauth_token) {
+          try {
+            const token = decryptOAuthToken(stored.rows[0].discord_oauth_token);
+            await fetch("https://discord.com/api/oauth2/token/revoke", {
+              method: "POST",
+              headers: { "content-type": "application/x-www-form-urlencoded" },
+              body: new URLSearchParams({
+                client_id: process.env.DISCORD_CLIENT_ID || "",
+                client_secret: process.env.DISCORD_CLIENT_SECRET || "",
+                token: token.refresh_token || token.access_token || ""
+              })
+            });
+          } catch (error) { console.warn("Discord OAuth revocation failed", error?.message || String(error)); }
+        }
         await pool.query("UPDATE users SET discord_account_id=NULL,managed_guilds='[]'::jsonb,discord_oauth_token=NULL,discord_token_expires_at=NULL,updated_at=now() WHERE discord_user_id=$1", [auth.user.discord_user_id]);
         return json(request, { ok: true, message: "Discord disconnected. Your templates and server configurations were kept." });
       }
