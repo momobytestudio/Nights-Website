@@ -5,9 +5,8 @@ The API runs as the Neon Function `crembedapi` against the dedicated `nights` da
 ## Implemented API
 
 - `GET /health` — database connectivity check.
-- `GET /auth/status` — reports whether Discord OAuth secrets are configured.
-- `GET /auth/discord` and `GET /auth/discord/callback` — Discord OAuth authorization-code flow, requesting only `identify`.
-- `GET /api/me` and `POST /auth/logout` — current session and logout.
+- `POST /auth/guest` — creates a guest creator profile from a 2–32 character display name, or renames the current guest profile.
+- `GET /api/me` and `POST /auth/logout` — current guest session and logout.
 - `GET /api/templates` — public gallery with category and text filters.
 - `GET /api/templates/mine` — authenticated user's library.
 - `GET /api/templates/code?code=NIGHT-...` — public/unlisted share-code lookup.
@@ -21,18 +20,11 @@ The API runs as the Neon Function `crembedapi` against the dedicated `nights` da
 Already configured:
 - `DATABASE_URL` — secret connection string for the dedicated Nights database.
 
-Still required to enable Discord login:
-- `DISCORD_CLIENT_ID`
-- `DISCORD_CLIENT_SECRET` (secret)
-- `DISCORD_REDIRECT_URI=https://br-aged-snow-bictwk13-crembedapi.compute.c-5.ap-southeast-1.aws.neon.tech/auth/discord/callback`
-
-The website origin defaults to `https://nights.run.place`. Set `APP_ORIGIN` only if the website's canonical origin changes.
-
-Add the OAuth values as Neon Function environment secrets/config; never commit them to GitHub or place them in frontend code. Register the exact redirect URI in the Discord application's OAuth2 redirect list. The website asks for no Discord guild or message permissions.
+No Discord OAuth credentials are required. Creators use guest profiles with a chosen display name; the API issues a server-side session cookie. The website origin defaults to `https://nights.run.place`. Set `APP_ORIGIN` only if the website's canonical origin changes.
 
 ## Security and behavior
 
-- Session tokens and OAuth state are random and only SHA-256 hashes are stored in Postgres.
+- Guest session tokens are random and only SHA-256 hashes are stored in Postgres. Display names are labels, not authentication secrets.
 - Session cookies are Secure, HttpOnly, SameSite=Lax, and host-only.
 - OAuth state is one-use and expires after ten minutes.
 - API requests are restricted to the configured website origin; JSON bodies are size-limited.
