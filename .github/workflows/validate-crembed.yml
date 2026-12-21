@@ -1,0 +1,43 @@
+name: Validate CreMbed Source
+
+on:
+  push:
+    branches:
+      - feat/crembed-backend-api
+    paths:
+      - "index.html"
+      - "assets/**"
+      - "api/**"
+      - ".github/workflows/validate-crembed.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - "assets/**"
+      - "api/**"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check JavaScript syntax
+        run: |
+          node --check assets/nights.js
+          node --check api/index.mjs
+      - name: Check required workspace hooks
+        run: |
+          grep -q 'id="embedFields"' index.html
+          grep -q 'id="embedButtons"' index.html
+          grep -q 'id="copyJson"' index.html
+          grep -q 'id="previewFields"' index.html
+          grep -q 'id="previewButtons"' index.html
