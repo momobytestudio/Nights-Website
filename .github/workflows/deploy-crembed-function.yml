@@ -60,7 +60,7 @@ jobs:
           HEALTH_OK=0
           for attempt in $(seq 1 60); do
             health_json="$(curl --silent --show-error --fail "$FUNCTION_URL/health" || true)"
-            if [ -n "$health_json" ] && echo "$health_json" | jq -e '.ok == true and .database == "connected"' >/dev/null; then
+            if [ -n "$health_json" ] && echo "$health_json" | jq -e '.ok == true and .database == "connected" and .version == 3' >/dev/null; then
               echo "Neon Function health check passed:"
               echo "$health_json" | jq .
               HEALTH_OK=1
