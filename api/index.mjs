@@ -266,7 +266,7 @@ export default {
         let userId = null;
         if (existingToken && existingToken.length >= 32) {
           const existing = await pool.query(
-            "SELECT u.discord_user_id FROM sessions s JOIN users u ON u.discord_user_id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>now() AND u.discord_user_id LIKE 'guest_%'",
+            "SELECT u.discord_user_id FROM sessions s JOIN users u ON u.discord_user_id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>now() AND u.discord_user_id LIKE 'guest%'",
             [sha256(existingToken)]
           );
           if (existing.rowCount) userId = existing.rows[0].discord_user_id;
@@ -275,7 +275,7 @@ export default {
           await pool.query("UPDATE users SET username=$1, global_name=$1, updated_at=now() WHERE discord_user_id=$2", [name, userId]);
           return json(request, { user: { id: userId, username: name, global_name: name, avatar: null } });
         }
-        userId = "guest_" + randomToken(24);
+        userId = "guest" + randomToken(10);
         await pool.query(
           "INSERT INTO users (discord_user_id, username, global_name, avatar_hash) VALUES ($1,$2,$2,NULL)",
           [userId, name]
