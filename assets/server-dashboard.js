@@ -70,7 +70,24 @@
     $("#serverEditor").hidden = false;
     await loadMessageConfig();
   }
-  async function loadMessageConfig() {
+
+  function updateServerPreview() {
+    $("#serverPreviewContent").textContent = $("#serverMessageContent").value;
+    $("#serverPreviewTitle").textContent = $("#serverEmbedTitle").value || "Your embed title";
+    $("#serverPreviewDescription").textContent = $("#serverEmbedDescription").value || "Your embed description will appear here.";
+    $("#serverPreviewFooter").textContent = $("#serverEmbedFooter").value;
+    $("#serverPreviewAccent").style.background = $("#serverEmbedColor").value;
+    const imageUrl = $("#serverEmbedImage").value.trim() || $("#serverEmbedThumbnail").value.trim();
+    const image = $("#serverPreviewImage");
+    if (imageUrl && /^https:\/\//i.test(imageUrl)) {
+      image.src = imageUrl;
+      image.hidden = false;
+    } else {
+      image.removeAttribute("src");
+      image.hidden = true;
+    }
+  }
+\n  async function loadMessageConfig() {
     const guild = state.selectedGuild;
     if (!guild) return;
     const type = $("#serverMessageType").value;
@@ -89,6 +106,7 @@
       $("#serverEmbedImage").value = embed.image || "";
       $("#serverEmbedThumbnail").value = embed.thumbnail || "";
       $("#serverEmbedTimestamp").checked = embed.timestamp === true;
+      updateServerPreview();
       $("#serverSaveStatus").textContent = result.version ? "Saved · version " + result.version : "Not customized yet";
     } catch (error) {
       $("#serverSaveStatus").textContent = error.message;
@@ -101,6 +119,9 @@
     $("#serverGrid").hidden = false;
   });
   $("#serverMessageType").addEventListener("change", loadMessageConfig);
+  ["serverMessageContent", "serverEmbedTitle", "serverEmbedDescription", "serverEmbedFooter", "serverEmbedColor", "serverEmbedImage", "serverEmbedThumbnail"].forEach((id) => {
+    $("#" + id).addEventListener("input", updateServerPreview);
+  });
   $("#serverMessageForm").addEventListener("submit", async (event) => {
     event.preventDefault();
     const guild = state.selectedGuild;
