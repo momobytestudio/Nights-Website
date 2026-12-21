@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b0a12">
-  <meta name="description" content="Create Embed — create, customize, and share beautiful Discord embeds with Create Embed.">
-  <title>Create Embed — Discord Embed Builder</title>
+  <meta name="description" content="Kona — create, customize, and share Discord embeds.">
+  <title>Kona — Discord Embed Studio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -14,10 +14,10 @@
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
   <header class="topbar">
-    <a class="brand" href="#" aria-label="Create Embed home"><span class="brand-mark">CE</span><span>CREATE EMBED</span></a>
+    <a class="brand" href="#" aria-label="Kona home"><span class="brand-mark">K</span><span>KONA</span></a>
     <nav class="top-links" aria-label="Main navigation">
       <button class="nav-link active" data-view="dashboard">Dashboard</button>
-      <button class="nav-link" data-view="studio">Create Embed</button>
+      <button class="nav-link" data-view="studio">Embed Studio</button>
       <button class="nav-link" data-view="community">Community</button>
       <button class="nav-link" data-view="servers">My servers</button>
     </nav>
@@ -47,8 +47,8 @@
     <section class="main-content">
       <section class="view active" id="view-dashboard">
         <div class="welcome-row">
-          <div><div class="eyebrow"><span class="pulse"></span> CREATE EMBED WORKSPACE</div><h1>Make your embeds<br><span class="gradient-text">feel like yours.</span></h1><p class="lead">Create polished Discord embeds, keep your designs organized, and discover templates from the community.</p></div>
-          <div class="hero-orbit" aria-hidden="true"><div class="orbit-ring"></div><div class="orbit-card orbit-back"></div><div class="orbit-card orbit-front"><span class="orbit-spark">✦</span><b>Create Embed</b><small>DESIGN · SHARE · REUSE</small></div></div>
+          <div><div class="eyebrow"><span class="pulse"></span> KONA WORKSPACE</div><h1>Make your embeds<br><span class="gradient-text">feel like yours.</span></h1><p class="lead">Create polished Discord embeds, keep your designs organized, and discover templates from the community.</p></div>
+          <div class="hero-orbit" aria-hidden="true"><div class="orbit-ring"></div><div class="orbit-card orbit-back"></div><div class="orbit-card orbit-front"><span class="orbit-spark">✦</span><b>Kona</b><small>DESIGN · SHARE · REUSE</small></div></div>
         </div>
         <div class="quick-actions">
           <button class="action-card action-primary" data-view="studio"><span class="action-icon">＋</span><span><b>Create an embed</b><small>Start with a blank canvas</small></span><span class="action-arrow">↗</span></button>
@@ -65,7 +65,7 @@
       </section>
 
       <section class="view" id="view-studio">
-        <div class="page-heading"><div><div class="eyebrow">CREATE EMBED STUDIO</div><h1>Build your embed.</h1><p class="lead">Shape the message, fine-tune the details, and see your changes live.</p></div><button class="outline-button" id="saveDraft">Save draft <span>↓</span></button></div>
+        <div class="page-heading"><div><div class="eyebrow">KONA STUDIO</div><h1>Build your embed.</h1><p class="lead">Shape the message, fine-tune the details, and see your changes live.</p></div><button class="outline-button" id="saveDraft">Save draft <span>↓</span></button></div>
         <div class="studio-layout">
           <div class="editor-panel">
             <div class="panel-heading"><div><b>Editor</b><small>MESSAGE CONTENT</small></div><span class="step-pill">01 / CONTENT</span></div>
@@ -127,7 +127,7 @@
       </section>
 
       <section class="view" id="view-import">
-        <div class="page-heading"><div><div class="eyebrow">TEMPLATE CODE</div><h1>Bring a design over.</h1><p class="lead">Enter a Create Embed code to load a complete community-made embed into your editor.</p></div></div>
+        <div class="page-heading"><div><div class="eyebrow">TEMPLATE CODE</div><h1>Bring a design over.</h1><p class="lead">Enter a Kona template code to load a complete community-made embed into your editor.</p></div></div>
         <div class="import-card"><div class="import-symbol">⌁</div><h2>Got a template code?</h2><p>Paste the short code shared by a creator. You'll get your own editable copy — the original stays untouched.</p><form id="importForm"><label class="field-label" for="templateCode">TEMPLATE CODE</label><div class="code-entry"><input id="templateCode" class="field" maxlength="24" placeholder="e.g. NIGHT-ABCD2345" autocomplete="off"><button class="solid-button" type="submit">Find template <span>→</span></button></div></form><div class="import-message" id="importMessage" role="status"></div><div class="import-example"><span>CODE FORMAT</span><span class="code-label">NIGHT-XXXXXXXX</span></div></div>
         <div class="bottom-note"><span>✦</span><p><b>Safe to customize.</b> Importing never edits the creator's original template. Your copy is independent.</p></div>
       </section>
@@ -136,21 +136,21 @@
         <div class="page-heading"><div><div class="eyebrow">MADE BY THE COMMUNITY</div><h1>Find your next look.</h1><p class="lead">Explore designs shared by Discord creators. Import a template and make it your own.</p></div><button class="solid-button" data-view="studio">＋ Create template</button></div>
         <div class="community-toolbar"><div class="search-wrap"><span>⌕</span><input id="templateSearch" placeholder="Search templates..." aria-label="Search templates"></div><div class="filter-pills"><button class="filter-pill selected" data-filter="all">All</button><button class="filter-pill" data-filter="welcome">Welcome</button><button class="filter-pill" data-filter="announcement">Announcement</button><button class="filter-pill" data-filter="support">Support</button></div></div>
         <div class="community-grid" id="communityGrid"></div>
-        <p class="community-disclaimer">Community gallery preview · Published templates and creator accounts will be powered by the Create Embed backend.</p>
+        <p class="community-disclaimer">Community gallery preview · Published templates and creator accounts will be powered by Kona.</p>
       </section>
 
       <section class="view" id="view-my-templates">
         <div class="page-heading"><div><div class="eyebrow">YOUR LIBRARY</div><h1>My templates.</h1><p class="lead">Your saved designs will live here, ready to edit, duplicate, or share.</p></div><button class="solid-button" data-view="studio">＋ New embed</button></div>
-        <div id="myTemplatesList" class="community-grid"></div><div class="danger-zone" id="accountDangerZone" hidden><div><b>Delete your Create Embed account</b><p>This permanently removes your original templates and account data. Independent copies remain with neutral creator attribution.</p></div><button class="danger-button" type="button" id="deleteAccount">Delete account</button></div><div class="empty-state" id="libraryEmpty"><div class="empty-icon">▤</div><h2>Your library is waiting.</h2><p>Connect Discord to save personal templates and keep your creations synced across devices.</p><button class="outline-button" id="libraryLogin">Connect Discord</button><p class="guest-session-note">Sign in with Discord to keep your templates associated with your account across devices.</p></div>
+        <div id="myTemplatesList" class="community-grid"></div><div class="danger-zone" id="accountDangerZone" hidden><div><b>Delete your Kona account</b><p>This permanently removes your original templates and account data. Independent copies remain with neutral creator attribution.</p></div><button class="danger-button" type="button" id="deleteAccount">Delete account</button></div><div class="empty-state" id="libraryEmpty"><div class="empty-icon">▤</div><h2>Your library is waiting.</h2><p>Connect Discord to save personal templates and keep your creations synced across devices.</p><button class="outline-button" id="libraryLogin">Connect Discord</button><p class="guest-session-note">Sign in with Discord to keep your templates associated with your account across devices.</p></div>
       </section>
     </section>
   </main>
-  <footer class="site-footer"><span>© 2026 CREATE EMBED · MOMOBYTE STUDIO</span><div><a href="terms.html">Create Embed Terms</a><a href="privacy.html">Create Embed Privacy</a><a href="kona-terms.html">Kona Terms</a><a href="kona-privacy.html">Kona Privacy</a><a href="https://discord.gg/G3FEzu7ae2">Support</a></div></footer>
+  <footer class="site-footer"><span>© 2026 KONA · MOMOBYTE STUDIO</span><div><a href="kona-terms.html">Terms of Service</a><a href="kona-privacy.html">Privacy Policy</a><a href="https://discord.gg/G3FEzu7ae2">Support</a></div></footer>
   <dialog class="report-dialog" id="reportDialog">
     <form id="reportForm">
       <div class="eyebrow">COMMUNITY SAFETY</div>
       <h2>Report this template</h2>
-      <p>Tell us what is wrong. Reports are private and reviewed by the Create Embed team.</p>
+      <p>Tell us what is wrong. Reports are private and reviewed by the Kona team.</p>
       <label class="field-label" for="reportReason">Reason</label>
       <select class="field" id="reportReason" required>
         <option value="phishing">Phishing or scam</option>
