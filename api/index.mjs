@@ -242,7 +242,7 @@ export default {
     try {
       if (method === "GET" && path === "/health") {
         await pool.query("SELECT 1");
-        return json(request, { ok: true, service: "nights-crembed-api", database: "connected", version: 2 });
+        return json(request, { ok: true, service: "nights-crembed-api", database: "connected", version: 3 });
       }
 
       if (method === "POST" && path === "/auth/guest") {
