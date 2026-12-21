@@ -134,7 +134,7 @@
   });
 
   function showView(name) {
-    const views = ["dashboard", "studio", "community", "import", "my-templates"];
+    const views = ["dashboard", "studio", "community", "import", "my-templates", "servers"];
     if (!views.includes(name)) name = "dashboard";
     $$(".view").forEach((view) => view.classList.toggle("active", view.id === "view-" + name));
     $$("[data-view]").forEach((button) => button.classList.toggle("active", button.dataset.view === name));
@@ -204,29 +204,11 @@
       $("#accountStatus").textContent = "Account connection unavailable";
     }
   }
-  async function setGuestName() {
-    const current = state.user?.username || "";
-    const name = window.prompt("Choose your creator name (2–32 characters):", current);
-    if (name === null) return;
-    const clean = name.trim();
-    if (clean.length < 2 || clean.length > 32) {
-      toast("Your display name must be 2–32 characters.");
-      return;
-    }
-    try {
-      const result = await api("/auth/guest", { method: "POST", body: JSON.stringify({ name: clean }) });
-      state.user = result.user;
-      await refreshMe();
-      if (!state.user) {
-        toast("Your browser did not keep the guest session cookie. Check cross-site cookie settings and try again.");
-        return;
-      }
-      await refreshLibrary();
-      toast("Your creator name is ready.");
-    } catch (error) { toast(error.message); }
+  function setGuestName() {
+    window.location.assign(API + "/auth/discord");
   }
-  async function accountAction() {
-    return setGuestName();
+  function accountAction() {
+    window.location.assign(API + "/auth/discord");
   }
   $("#creatorProfile").addEventListener("click", accountAction);
   $("#libraryLogin").addEventListener("click", setGuestName);
