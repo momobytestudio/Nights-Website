@@ -376,7 +376,7 @@ export default {
         await pool.query("INSERT INTO sessions (user_id,token_hash,expires_at) VALUES ($1,$2,now()+interval '30 days')", [userId, sha256(sessionToken)]);
         return new Response(null, { status: 302, headers: {
           location: APP_ORIGIN + "/?view=servers&oauth=success",
-          "set-cookie": cookie(COOKIE_NAME, sessionToken, SESSION_DAYS * 86400) + ", " + cookie("__Host-create_embed_oauth_state", "", 0),
+          "set-cookie": cookie(COOKIE_NAME, sessionToken, SESSION_DAYS * 86400),
           "cache-control": "no-store"
         }});
       }
