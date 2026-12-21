@@ -82,6 +82,9 @@
       $("#serverEmbedDescription").value = embed.description || "";
       $("#serverEmbedColor").value = /^#[0-9a-f]{6}$/i.test(embed.color || "") ? embed.color : "#9B83FF";
       $("#serverEmbedFooter").value = embed.footer || "";
+      $("#serverEmbedImage").value = embed.image || "";
+      $("#serverEmbedThumbnail").value = embed.thumbnail || "";
+      $("#serverEmbedTimestamp").checked = embed.timestamp === true;
       $("#serverSaveStatus").textContent = result.version ? "Saved · version " + result.version : "Not customized yet";
     } catch (error) {
       $("#serverSaveStatus").textContent = error.message;
@@ -119,6 +122,9 @@
         description,
         footer: $("#serverEmbedFooter").value,
         color: $("#serverEmbedColor").value,
+        image: $("#serverEmbedImage").value.trim(),
+        thumbnail: $("#serverEmbedThumbnail").value.trim(),
+        timestamp: $("#serverEmbedTimestamp").checked,
         author: "", url: "", fields: [], buttons: []
       }
     };
