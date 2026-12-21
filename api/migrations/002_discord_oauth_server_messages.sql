@@ -2,6 +2,8 @@
 -- Safe additive migration: existing guest creator IDs and templates remain intact.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS discord_account_id text;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS managed_guilds jsonb NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS discord_oauth_token text;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS discord_token_expires_at timestamptz;
 CREATE UNIQUE INDEX IF NOT EXISTS users_discord_account_id_unique
   ON users (discord_account_id) WHERE discord_account_id IS NOT NULL;
 
