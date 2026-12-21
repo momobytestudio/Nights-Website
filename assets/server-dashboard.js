@@ -60,6 +60,10 @@
     }
   }
   async function selectGuild(guild) {
+    if (!guild.kona_installed) {
+      notice("Kona is not detected in " + guild.name + ". Invite Kona to that server, then refresh the server list.", true);
+      return;
+    }
     state.selectedGuild = guild;
     $("#selectedServerName").textContent = guild.name;
     $("#serverGrid").hidden = true;
