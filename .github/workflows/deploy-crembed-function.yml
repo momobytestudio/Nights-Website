@@ -2,6 +2,11 @@ name: Deploy CreMbed Neon Function
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feat/crembed-backend-api
+    paths:
+      - .github/workflows/deploy-crembed-function.yml
 
 permissions:
   contents: read
@@ -55,7 +60,7 @@ jobs:
               --header "Authorization: Bearer $NEON_API_KEY" \
               "https://console.neon.tech/api/v2/projects/crimson-wildflower-59306210/branches/br-aged-snow-bictwk13/functions/crembedapi")"
             echo "$status_json" > function-status.json
-            status="$(echo "$status_json" | jq -r '.data.latest_deployment.status // .latest_deployment.status // .status // empty')"
+            status="$(echo "$status_json" | jq -r '.data.current_deployment.status // .current_deployment.status // .status // empty')"
             echo "Deployment status: ${status:-unknown} (check $attempt/60)"
             if [ "$status" = "completed" ]; then
               echo "$status_json" | jq .
