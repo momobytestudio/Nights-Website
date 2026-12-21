@@ -150,6 +150,7 @@ function templateDto(row) {
     creator_id: row.show_creator ? (row.creator_id || null) : null,
     source_template_id: row.source_template_id,
     source_credit_state: row.source_credit_state,
+    show_creator: row.show_creator !== false,
     likes: Number(row.like_count || 0),
     liked: Boolean(row.liked),
     created_at: row.created_at,
