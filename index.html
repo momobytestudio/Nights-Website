@@ -110,6 +110,25 @@
     </section>
   </main>
   <footer class="site-footer"><span>© 2026 NIGHTS · MOMOBYTE STUDIO</span><div><a href="terms.html">Nights Terms</a><a href="privacy.html">Nights Privacy</a><a href="kona-terms.html">Kona Terms</a><a href="kona-privacy.html">Kona Privacy</a><a href="https://discord.gg/G3FEzu7ae2">Support</a></div></footer>
+  <dialog class="report-dialog" id="reportDialog">
+    <form id="reportForm">
+      <div class="eyebrow">COMMUNITY SAFETY</div>
+      <h2>Report this template</h2>
+      <p>Tell us what is wrong. Reports are private and reviewed by the Nights team.</p>
+      <label class="field-label" for="reportReason">Reason</label>
+      <select class="field" id="reportReason" required>
+        <option value="phishing">Phishing or scam</option>
+        <option value="harassment">Harassment or abuse</option>
+        <option value="malware">Malicious content</option>
+        <option value="copyright">Copyright concern</option>
+        <option value="spam">Spam</option>
+        <option value="other">Other</option>
+      </select>
+      <label class="field-label" for="reportDetails">Additional details (optional)</label>
+      <textarea class="field textarea" id="reportDetails" maxlength="1000" rows="3" placeholder="Add context to help us review this report."></textarea>
+      <div class="report-actions"><button class="outline-button" type="button" id="cancelReport">Cancel</button><button class="solid-button" type="submit">Submit report</button></div>
+    </form>
+  </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="assets/nights.js"></script>
 </body>
