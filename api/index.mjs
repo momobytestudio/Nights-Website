@@ -210,7 +210,7 @@ const TEMPLATE_SELECT =
   "FROM templates t LEFT JOIN users u ON u.discord_user_id = t.owner_id ";
 async function requireUser(request) {
   const user = await currentUser(request);
-  if (!user) return { error: fail(request, 401, "authentication_required", "Sign in with Discord to continue.") };
+  if (!user) return { error: fail(request, 401, "authentication_required", "Choose a display name to continue.") };
   return { user };
 }
 function normalizeCode(code) {
