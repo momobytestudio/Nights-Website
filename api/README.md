@@ -36,12 +36,12 @@ Add the OAuth values as Neon Function environment secrets/config; never commit t
 - Session cookies are Secure, HttpOnly, SameSite=Lax, and host-only.
 - OAuth state is one-use and expires after ten minutes.
 - API requests are restricted to the configured website origin; JSON bodies are size-limited.
-- Server-side validation restricts embed payloads to supported fields and Discord field length limits.
+- Server-side validation supports title, description, author, HTTPS embed links, footer, color, up to 25 fields, and up to five HTTPS link buttons; Discord's text-length limits are enforced.
 - Public and unlisted templates receive random share codes; private templates do not.
 - Importing creates a separate editable copy. Deleting an original does not delete imported copies.
 - Account deletion removes original content and anonymizes source attribution on independent copies.
 - Rate limits are stored in the Nights database.
-- Arbitrary image URLs, raw Discord message sends, and bot-token access are not part of this website API.
+- The editor can export a Discord API JSON payload with link-button components. Arbitrary image URLs, raw Discord message sends, and bot-token access are not part of this website API.
 
 ## Deployment and verification
 
