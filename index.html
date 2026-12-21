@@ -91,17 +91,13 @@
       <section class="view" id="view-community">
         <div class="page-heading"><div><div class="eyebrow">MADE BY THE COMMUNITY</div><h1>Find your next look.</h1><p class="lead">Explore designs shared by Discord creators. Import a template and make it your own.</p></div><button class="solid-button" data-view="studio">＋ Create template</button></div>
         <div class="community-toolbar"><div class="search-wrap"><span>⌕</span><input id="templateSearch" placeholder="Search templates..." aria-label="Search templates"></div><div class="filter-pills"><button class="filter-pill selected" data-filter="all">All</button><button class="filter-pill" data-filter="welcome">Welcome</button><button class="filter-pill" data-filter="announcement">Announcement</button><button class="filter-pill" data-filter="support">Support</button></div></div>
-        <div class="community-grid" id="communityGrid">
-          <article class="community-card" data-category="welcome" data-name="midnight welcome"><div class="community-art art-welcome"><span class="art-tag">WELCOME</span><div class="art-lines"><i></i><i></i><i></i></div><div class="art-chip">✦</div></div><div class="community-card-body"><div><b>Midnight Welcome</b><small>Kona - embed made by <strong>@NightsTeam</strong></small></div><span class="likes">♡ 128</span></div><div class="community-card-foot"><span class="code-label">NIGHT-7K2P</span><button class="small-import" data-import="NIGHT-7K2P">Import ↗</button></div></article>
-          <article class="community-card" data-category="announcement" data-name="signal boost"><div class="community-art art-announcement"><span class="art-tag">ANNOUNCEMENT</span><div class="announce-star">✳</div><div class="art-lines"><i></i><i></i></div></div><div class="community-card-body"><div><b>Signal Boost</b><small>Kona - embed made by <strong>@MomoByte</strong></small></div><span class="likes">♡ 94</span></div><div class="community-card-foot"><span class="code-label">NIGHT-4M8Q</span><button class="small-import" data-import="NIGHT-4M8Q">Import ↗</button></div></article>
-          <article class="community-card" data-category="support" data-name="support desk"><div class="community-art art-ticket"><span class="art-tag">SUPPORT</span><div class="ticket-shape">?</div><div class="art-lines"><i></i><i></i></div></div><div class="community-card-body"><div><b>Support Desk</b><small>Kona - embed made by <strong>@NightsTeam</strong></small></div><span class="likes">♡ 76</span></div><div class="community-card-foot"><span class="code-label">NIGHT-2R6W</span><button class="small-import" data-import="NIGHT-2R6W">Import ↗</button></div></article>
-        </div>
+        <div class="community-grid" id="communityGrid"></div>
         <p class="community-disclaimer">Community gallery preview · Published templates and creator accounts will be powered by the Nights backend.</p>
       </section>
 
       <section class="view" id="view-my-templates">
         <div class="page-heading"><div><div class="eyebrow">YOUR LIBRARY</div><h1>My templates.</h1><p class="lead">Your saved designs will live here, ready to edit, duplicate, or share.</p></div><button class="solid-button" data-view="studio">＋ New embed</button></div>
-        <div class="empty-state"><div class="empty-icon">▤</div><h2>Your library is waiting.</h2><p>Sign in with Discord to save personal templates and keep your creations synced between devices.</p><button class="outline-button" id="libraryLogin">Connect Discord account ↗</button></div>
+        <div id="myTemplatesList" class="community-grid"></div><div class="empty-state" id="libraryEmpty"><div class="empty-icon">▤</div><h2>Your library is waiting.</h2><p>Sign in with Discord to save personal templates and keep your creations synced between devices.</p><button class="outline-button" id="libraryLogin">Connect Discord account ↗</button></div>
       </section>
     </section>
   </main>
