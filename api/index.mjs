@@ -65,9 +65,9 @@ async function readBody(request) {
 }
 function validEmbed(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  const allowed = new Set(["title", "description", "footer", "color", "author", "url", "fields", "buttons"]);
+  const allowed = new Set(["title", "description", "footer", "color", "author", "url", "image", "thumbnail", "timestamp", "fields", "buttons"]);
   if (Object.keys(value).some((key) => !allowed.has(key))) return null;
-  if (["title", "description", "footer", "color", "author", "url"].some((key) => value[key] !== undefined && typeof value[key] !== "string")) return null;
+  if (["title", "description", "footer", "color", "author", "url", "image", "thumbnail"].some((key) => value[key] !== undefined && typeof value[key] !== "string")) return null;
   if (value.fields !== undefined && !Array.isArray(value.fields)) return null;
   if (value.buttons !== undefined && !Array.isArray(value.buttons)) return null;
   const title = typeof value.title === "string" ? value.title.trim() : "";
@@ -75,15 +75,19 @@ function validEmbed(value) {
   const footer = typeof value.footer === "string" ? value.footer : "";
   const author = typeof value.author === "string" ? value.author.trim() : "";
   const url = typeof value.url === "string" ? value.url.trim() : "";
+  const image = typeof value.image === "string" ? value.image.trim() : "";
+  const thumbnail = typeof value.thumbnail === "string" ? value.thumbnail.trim() : "";
+  const timestamp = value.timestamp === true;
   const color = typeof value.color === "string" ? value.color : "#9B83FF";
   const fields = Array.isArray(value.fields) ? value.fields : [];
   const buttons = Array.isArray(value.buttons) ? value.buttons : [];
-  if (title.length > 256 || description.length > 4000 || footer.length > 2048 || author.length > 256 || url.length > 2048) return null;
+  if (title.length > 256 || description.length > 4000 || footer.length > 2048 || author.length > 256 || url.length > 2048 || image.length > 2048 || thumbnail.length > 2048) return null;
   if (!/^#[0-9a-fA-F]{6}$/.test(color) || fields.length > 25 || buttons.length > 5) return null;
-  if (url) {
-    try { const parsed = new URL(url); if (parsed.protocol !== "https:" || parsed.username || parsed.password) return null; }
+  for (const target of [url, image, thumbnail].filter(Boolean)) {
+    try { const parsed = new URL(target); if (parsed.protocol !== "https:" || parsed.username || parsed.password) return null; }
     catch { return null; }
   }
+  if (value.timestamp !== undefined && typeof value.timestamp !== "boolean") return null;
   const cleanFields = [];
   for (const field of fields) {
     if (!field || typeof field !== "object" || Array.isArray(field)) return null;
@@ -117,6 +121,9 @@ function validEmbed(value) {
     color: color.toUpperCase(),
     author,
     url,
+    image,
+    thumbnail,
+    timestamp,
     fields: cleanFields,
     buttons: cleanButtons
   };
@@ -202,7 +209,7 @@ const TEMPLATE_SELECT =
   "FROM templates t LEFT JOIN users u ON u.discord_user_id = t.owner_id ";
 async function requireUser(request) {
   const user = await currentUser(request);
-  if (!user) return { error: fail(request, 401, "authentication_required", "Choose a display name to continue.") };
+  if (!user) return { error: fail(request, 401, "authentication_required", "Sign in with Discord to continue.") };
   return { user };
 }
 
@@ -518,6 +525,12 @@ export default {
         return json(request, { user: { id: userId, username: name, global_name: name, avatar: null } }, 201, {
           "set-cookie": cookie(COOKIE_NAME, sessionToken, SESSION_DAYS * 86400)
         });
+      }
+
+      if (method === "POST" && path === "/auth/discord/disconnect") {
+        const auth = await requireUser(request); if (auth.error) return auth.error;
+        await pool.query("UPDATE users SET discord_account_id=NULL,managed_guilds='[]'::jsonb,discord_oauth_token=NULL,discord_token_expires_at=NULL,updated_at=now() WHERE discord_user_id=$1", [auth.user.discord_user_id]);
+        return json(request, { ok: true, message: "Discord disconnected. Your templates and server configurations were kept." });
       }
 
       if (method === "POST" && path === "/auth/logout") {
