@@ -39,3 +39,4 @@ jobs:
           grep -q '"/api/guilds"' api/index.mjs
           grep -q 'welcome.*goodbye.*boost.*ticket.*reaction_roles' api/index.mjs
           grep -q 'KONA_INTEGRATION_KEY' api/index.mjs
+          grep -q 'return fail(request, 410, "discord_login_required"' api/index.mjs
