@@ -26,7 +26,6 @@ The information processed depends on which features you and your server use. It 
 ### Content handled by features you use
 - If server administrators enable message logging, events such as message edits, deletions, or bulk deletions may be relayed to the server's configured logging channel. The exact information shown depends on the event and the logging configuration.
 - Ticket features process messages and identifiers needed to create and manage support tickets.
-- AI chat features process prompts and relevant recent conversation context. Image-analysis features process the image and prompt you submit.
 
 We do not intentionally request your Discord password or payment card details through Kona.
 
@@ -35,22 +34,16 @@ We do not intentionally request your Discord password or payment card details th
 We use information to:
 - Provide commands and features you request and remember relevant user or server settings.
 - Maintain profiles, statistics, moderation records, tickets, reminders, game progress, and other feature state.
-- Generate AI responses and image analysis when you invoke those features.
 - Protect Kona against abuse, troubleshoot errors, maintain reliability, and enforce our Terms.
 - Respond to support, privacy, and legal requests.
 
 We do not use stored message-count data as a record of message contents. We do not sell personal information.
 
-## 3. AI processing and third-party providers
+## 3. Third-party providers
 
-When you use Kona's AI chat feature, your prompt and relevant recent conversation context may be sent to Groq, our AI service provider, to generate a response. When you use image analysis, the image you submit and your prompt may be sent to Groq for processing.
-
-AI chat exchanges are stored by Kona to provide conversation context. The current implementation automatically removes AI history older than 30 days. This cleanup is automated and best-effort; it should not be treated as an immediate deletion guarantee for every backup or provider-side copy.
-
-Kona also relies on:
+Kona relies on:
 - **Discord** to provide the platform, account identifiers, server interactions, and message or event data made available through Discord's APIs.
 - **Database and hosting providers** to store and operate Kona's service and data.
-- **Groq** for AI response and image-analysis processing when those features are used.
 
 These providers process information under their own terms and privacy policies. Their systems may process or store data in locations outside your country. We do not control their independent privacy practices.
 
@@ -58,7 +51,6 @@ These providers process information under their own terms and privacy policies. 
 
 Kona stores feature data in its service database and infrastructure. Retention depends on the type of information and the feature:
 
-- **AI conversation history:** automatically cleaned up when older than 30 days, subject to the best-effort and backup limitations described above.
 - **Server settings and user feature data:** generally retained while needed to provide the relevant feature or maintain the service.
 - **Moderation, ticket, statistics, economy, and game records:** may remain stored until they are no longer needed, the relevant feature data is removed, or a verified request is handled.
 - **Diagnostic and error records:** retained as needed for troubleshooting, security, and service maintenance.
@@ -88,7 +80,7 @@ Kona is a Discord service. You must meet Discord's minimum age requirements and 
 
 ## 8. International processing
 
-Because Discord, Groq, and infrastructure providers may operate in multiple countries, information may be processed outside the country where you live. Where applicable, we take reasonable steps to use service providers and safeguards appropriate to the processing involved.
+Because Discord and infrastructure providers may operate in multiple countries, information may be processed outside the country where you live. Where applicable, we take reasonable steps to use service providers and safeguards appropriate to the processing involved.
 
 ## 9. Changes to this policy
 
