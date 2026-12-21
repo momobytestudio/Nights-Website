@@ -36,6 +36,7 @@
         : '<span class="server-placeholder">' + escapeHTML((guild.name || "?").slice(0, 1).toUpperCase()) + "</span>";
       return '<button class="server-card" type="button" data-guild-id="' + escapeHTML(guild.id) + '">' +
         icon + '<span class="server-card-copy"><b>' + escapeHTML(guild.name) + '</b><small>' +
+        (guild.kona_installed ? "Kona installed · " : "Kona not detected · ") +
         (guild.owner ? "Server owner" : "Manage Server permission") + '</small></span><span class="server-card-arrow">→</span></button>';
     }).join("");
     host.querySelectorAll("[data-guild-id]").forEach((button) => button.addEventListener("click", () => {
