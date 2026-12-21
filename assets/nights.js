@@ -187,7 +187,7 @@
     try {
       const result = await api("/api/me");
       state.user = result.user;
-      const button = $("#discordLogin");
+      const button = $("#creatorProfile");
       const status = $("#accountStatus");
       $("#accountDangerZone").hidden = !state.user;
       if (state.user) {
@@ -224,7 +224,7 @@
   async function accountAction() {
     return setGuestName();
   }
-  $("#discordLogin").addEventListener("click", accountAction);
+  $("#creatorProfile").addEventListener("click", accountAction);
   $("#libraryLogin").addEventListener("click", setGuestName);
   $("#deleteAccount").addEventListener("click", async () => {
     if (!state.user) return;
