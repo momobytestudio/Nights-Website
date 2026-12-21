@@ -10,7 +10,7 @@ The API runs as the Neon Function `crembedapi` against the dedicated `nights` da
 - `GET /api/me` — returns the current account.
 - `GET /api/guilds` — refreshes the Discord user's guild list and returns servers where the user owns the server or has Manage Server/Administrator permission.
 
-Existing guest profiles and template ownership IDs are preserved. When a guest session signs into Discord, its templates, likes, reports, and attribution are linked to the Discord identity. If that Discord identity already has a Create Embed account, guest-owned content is merged into the existing account without deleting independent imports.
+New guest account registration is disabled; the legacy `POST /auth/guest` route returns HTTP 410. Existing guest sessions remain valid so their owners can sign in with Discord and link their existing profile. When a guest session signs into Discord, its templates, likes, reports, and attribution are linked to the Discord identity. If that Discord identity already has a Create Embed account, guest-owned content is merged into the existing account without deleting independent imports.
 
 ## Per-server Kona messages
 
