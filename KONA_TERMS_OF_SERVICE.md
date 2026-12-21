@@ -48,7 +48,9 @@ You control the visibility of your Nights templates:
 
 When you make a template public or unlisted, you give other Nights users permission to import an editable copy and use that copy in their own Discord embeds. An import creates a separate copy; editing or deleting the original does not overwrite or remotely alter copies already imported.
 
-If a user edits an imported template and republishes it, the published remix keeps attribution to the original creator where that creator account remains active (for example, "based on a template by @username"). The remix creator remains separately credited as its publisher. If the original creator deletes their Nights account, the original creator credit is replaced with neutral wording such as "a community creator"; we do not retain the deleted creator's Discord identity solely for attribution.
+You may choose to display your creator credit or publish anonymously. Anonymous publishing hides your Discord identity from the template's public attribution. We still process your account identity privately to operate the service and manage ownership.
+
+If a user edits an imported template and republishes it, the published remix keeps attribution to the original creator where that creator chose to be credited and their account remains active (for example, "based on a template by @username"). The remix creator remains separately credited as its publisher. If the original creator chose anonymous publishing, the remix uses neutral attribution. If the original creator deletes their Nights account, the original creator credit is replaced with neutral wording such as "a community creator"; we do not retain the deleted creator's Discord identity solely for attribution.
 
 If you delete an original template or your Nights account, the original is removed from the community library and cannot be newly imported. Copies imported before deletion remain in other users' libraries as independent copies. You are responsible for the content and links included in your templates.
 
@@ -72,7 +74,7 @@ If premium or supporter benefits are offered, their scope, duration, eligibility
 
 ## 7. Availability and changes
 
-Our services are provided on an "as available" basis. We may perform maintenance, change infrastructure, impose reasonable usage limits, or temporarily suspend features. We may change these Terms and will update the effective or last-updated date when we do. Continued use after updated Terms take effect means you accept the revised Terms, to the extent permitted by law.
+Our services are provided on an "as available" basis. We may perform maintenance, change infrastructure, impose reasonable usage limits, or temporarily suspend features. We may change these Terms and will update the effective or last-updated date when we do. Continued use after updated Terms take effect means you accept the revised policy, to the extent permitted by applicable law.
 
 ## 8. Suspension and termination
 
