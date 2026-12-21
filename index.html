@@ -46,8 +46,8 @@
     <section class="main-content">
       <section class="view active" id="view-dashboard">
         <div class="welcome-row">
-          <div><div class="eyebrow"><span class="pulse"></span> THE CREMBED WORKSPACE</div><h1>Make your embeds<br><span class="gradient-text">feel like yours.</span></h1><p class="lead">Create polished Discord embeds, keep your designs organized, and discover templates from the community.</p></div>
-          <div class="hero-orbit" aria-hidden="true"><div class="orbit-ring"></div><div class="orbit-card orbit-back"></div><div class="orbit-card orbit-front"><span class="orbit-spark">✦</span><b>CreMbed</b><small>DESIGN · SHARE · REUSE</small></div></div>
+          <div><div class="eyebrow"><span class="pulse"></span> CREATE EMBED WORKSPACE</div><h1>Make your embeds<br><span class="gradient-text">feel like yours.</span></h1><p class="lead">Create polished Discord embeds, keep your designs organized, and discover templates from the community.</p></div>
+          <div class="hero-orbit" aria-hidden="true"><div class="orbit-ring"></div><div class="orbit-card orbit-back"></div><div class="orbit-card orbit-front"><span class="orbit-spark">✦</span><b>Create Embed</b><small>DESIGN · SHARE · REUSE</small></div></div>
         </div>
         <div class="quick-actions">
           <button class="action-card action-primary" data-view="studio"><span class="action-icon">＋</span><span><b>Create an embed</b><small>Start with a blank canvas</small></span><span class="action-arrow">↗</span></button>
@@ -64,7 +64,7 @@
       </section>
 
       <section class="view" id="view-studio">
-        <div class="page-heading"><div><div class="eyebrow">CREMBED STUDIO</div><h1>Build your embed.</h1><p class="lead">Shape the message, fine-tune the details, and see your changes live.</p></div><button class="outline-button" id="saveDraft">Save draft <span>↓</span></button></div>
+        <div class="page-heading"><div><div class="eyebrow">CREATE EMBED STUDIO</div><h1>Build your embed.</h1><p class="lead">Shape the message, fine-tune the details, and see your changes live.</p></div><button class="outline-button" id="saveDraft">Save draft <span>↓</span></button></div>
         <div class="studio-layout">
           <div class="editor-panel">
             <div class="panel-heading"><div><b>Editor</b><small>MESSAGE CONTENT</small></div><span class="step-pill">01 / CONTENT</span></div>
@@ -118,6 +118,10 @@
             <div class="server-variable-help">Variables: <code>{user}</code> <code>{mention}</code> <code>{server}</code> <code>{membercount}</code> <code>{username}</code> <code>{ticket_channel}</code></div>
             <div class="server-save-row"><span id="serverSaveStatus">Unsaved changes</span><button class="solid-button" type="submit">Save for this server</button></div>
           </form>
+          <div class="server-live-preview">
+            <div class="preview-top"><span>LIVE DISCORD PREVIEW</span><span class="preview-status"><i></i> Updating</span></div>
+            <div class="server-preview-message"><div class="server-preview-bot">K</div><div class="server-preview-body"><b>Kona <small>APP</small></b><p id="serverPreviewContent"></p><div class="server-preview-embed"><span id="serverPreviewAccent"></span><div><strong id="serverPreviewTitle">Your embed title</strong><p id="serverPreviewDescription">Your embed description will appear here.</p><img id="serverPreviewImage" alt="" hidden><small id="serverPreviewFooter"></small></div></div></div></div>
+          </div>
         </section>
       </section>
 
@@ -136,7 +140,7 @@
 
       <section class="view" id="view-my-templates">
         <div class="page-heading"><div><div class="eyebrow">YOUR LIBRARY</div><h1>My templates.</h1><p class="lead">Your saved designs will live here, ready to edit, duplicate, or share.</p></div><button class="solid-button" data-view="studio">＋ New embed</button></div>
-        <div id="myTemplatesList" class="community-grid"></div><div class="danger-zone" id="accountDangerZone" hidden><div><b>Delete your Create Embed account</b><p>This permanently removes your original templates and account data. Independent copies remain with neutral creator attribution.</p></div><button class="danger-button" type="button" id="deleteAccount">Delete account</button></div><div class="empty-state" id="libraryEmpty"><div class="empty-icon">▤</div><h2>Your library is waiting.</h2><p>Set a display name to save personal templates and keep your creations synced in this browser.</p><button class="outline-button" id="libraryLogin">Choose a display name</button><p class="guest-session-note">Sign in with Discord to keep your templates associated with your account across devices.</p></div>
+        <div id="myTemplatesList" class="community-grid"></div><div class="danger-zone" id="accountDangerZone" hidden><div><b>Delete your Create Embed account</b><p>This permanently removes your original templates and account data. Independent copies remain with neutral creator attribution.</p></div><button class="danger-button" type="button" id="deleteAccount">Delete account</button></div><div class="empty-state" id="libraryEmpty"><div class="empty-icon">▤</div><h2>Your library is waiting.</h2><p>Connect Discord to save personal templates and keep your creations synced across devices.</p><button class="outline-button" id="libraryLogin">Connect Discord</button><p class="guest-session-note">Sign in with Discord to keep your templates associated with your account across devices.</p></div>
       </section>
     </section>
   </main>
