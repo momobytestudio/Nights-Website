@@ -25,3 +25,13 @@
 .embed-button{display:inline-flex;align-items:center;justify-content:center;border-radius:4px;background:#5865f2;color:#fff;text-decoration:none;padding:7px 12px;font:600 10px Arial,sans-serif}
 .embed-button:hover{filter:brightness(1.12)}
 @media(max-width:720px){.dynamic-grid{grid-template-columns:1fr}.embed-fields{grid-template-columns:1fr}}
+
+.danger-zone{margin:24px 0 0;padding:18px;border:1px solid #8f46504d;border-radius:12px;background:#6b20200d;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.danger-zone[hidden]{display:none}
+.danger-zone b{font-size:12px;color:#f0c1c8}
+.danger-zone p{font-size:10px;line-height:1.6;color:#a995a0;margin:6px 0 0;max-width:560px}
+.danger-button{flex:none;border:1px solid #b65d6b66;border-radius:8px;background:#7e2b381f;color:#f1aab4;padding:10px 13px;font-size:10px;font-weight:700}
+.danger-button:hover{background:#8f3546;color:#fff}
+.like-button{border:0;background:transparent;color:#b8a9d7;font-size:10px;white-space:nowrap;padding:4px}
+.like-button:hover,.like-button[aria-pressed="true"]{color:#e5b1d2}
+@media(max-width:720px){.danger-zone{align-items:flex-start;flex-direction:column}.danger-button{width:100%}}
