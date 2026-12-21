@@ -84,6 +84,7 @@ jobs:
           echo "Public template gallery endpoint passed."
 
           COOKIE_JAR="$(mktemp)"
+          SECOND_COOKIE_JAR="$(mktemp)"
           guest_json="$(curl --silent --show-error --fail -c "$COOKIE_JAR" \
             -H 'content-type: application/json' \
             --data '{"name":"CI Guest Creator"}' "$FUNCTION_URL/auth/guest")"
@@ -94,11 +95,47 @@ jobs:
 
           renamed_json="$(curl --silent --show-error --fail -b "$COOKIE_JAR" -c "$COOKIE_JAR" \
             -H 'content-type: application/json' \
-            --data '{"name":"CI Guest Renamed"}' "$FUNCTION_URL/auth/guest")"
-          echo "$renamed_json" | jq -e '.user.username == "CI Guest Renamed"' >/dev/null
+            --data '{"name":"CI Guest Owner"}' "$FUNCTION_URL/auth/guest")"
+          echo "$renamed_json" | jq -e '.user.username == "CI Guest Owner"' >/dev/null
           echo "Guest profile rename passed."
 
-          delete_json="$(curl --silent --show-error --fail -X DELETE -b "$COOKIE_JAR" -H 'content-type: application/json' "$FUNCTION_URL/api/account")"
-          echo "$delete_json" | jq -e '.ok == true' >/dev/null
-          echo "Guest account deletion passed."
-          rm -f "$COOKIE_JAR"
+          template_json="$(curl --silent --show-error --fail -b "$COOKIE_JAR" \
+            -H 'content-type: application/json' \
+            --data '{"title":"CI Guest Smoke Test","category":"other","visibility":"public","content":{"title":"CI Guest Embed","description":"End-to-end test","footer":"","color":"#9B83FF","author":"","url":"","fields":[],"buttons":[]},"show_creator":true}' \
+            "$FUNCTION_URL/api/templates")"
+          TEMPLATE_ID="$(echo "$template_json" | jq -r '.template.id')"
+          SHARE_CODE="$(echo "$template_json" | jq -r '.template.share_code')"
+          test -n "$TEMPLATE_ID" && test "$TEMPLATE_ID" != "null"
+          test -n "$SHARE_CODE" && test "$SHARE_CODE" != "null"
+          echo "Public template creation and share-code generation passed."
+
+          second_guest="$(curl --silent --show-error --fail -c "$SECOND_COOKIE_JAR" \
+            -H 'content-type: application/json' \
+            --data '{"name":"CI Guest Importer"}' "$FUNCTION_URL/auth/guest")"
+          echo "$second_guest" | jq -e '.user.username == "CI Guest Importer"' >/dev/null
+          imported_json="$(curl --silent --show-error --fail -b "$SECOND_COOKIE_JAR" \
+            -H 'content-type: application/json' --data '{}' \
+            "$FUNCTION_URL/api/templates/code/$SHARE_CODE/import")"
+          IMPORTED_ID="$(echo "$imported_json" | jq -r '.template.id')"
+          test -n "$IMPORTED_ID" && test "$IMPORTED_ID" != "null"
+          echo "Template import by share code passed."
+
+          like_json="$(curl --silent --show-error --fail -b "$SECOND_COOKIE_JAR" \
+            -H 'content-type: application/json' --data '{}' \
+            "$FUNCTION_URL/api/templates/$TEMPLATE_ID/like")"
+          echo "$like_json" | jq -e '.liked == true and .likes >= 1' >/dev/null
+          report_json="$(curl --silent --show-error --fail -b "$SECOND_COOKIE_JAR" \
+            -H 'content-type: application/json' \
+            --data '{"reason":"other","details":"Automated smoke test"}' \
+            "$FUNCTION_URL/api/templates/$TEMPLATE_ID/report")"
+          echo "$report_json" | jq -e '.ok == true' >/dev/null
+          echo "Template like and report passed."
+
+          second_delete="$(curl --silent --show-error --fail -X DELETE -b "$SECOND_COOKIE_JAR" \
+            -H 'content-type: application/json' "$FUNCTION_URL/api/account")"
+          echo "$second_delete" | jq -e '.ok == true' >/dev/null
+          owner_delete="$(curl --silent --show-error --fail -X DELETE -b "$COOKIE_JAR" \
+            -H 'content-type: application/json' "$FUNCTION_URL/api/account")"
+          echo "$owner_delete" | jq -e '.ok == true' >/dev/null
+          echo "Guest account deletion and cleanup passed."
+          rm -f "$COOKIE_JAR" "$SECOND_COOKIE_JAR"
