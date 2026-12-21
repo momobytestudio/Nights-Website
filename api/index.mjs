@@ -519,38 +519,7 @@ export default {
       }
 
       if (method === "POST" && path === "/auth/guest") {
-        if (!(await rateLimit(request, "guest_start", null, 20, 3600))) return fail(request, 429, "rate_limited", "Please wait before trying again.");
-        const body = await readBody(request);
-        const name = typeof body.name === "string" ? body.name.trim() : "";
-        if (name.length < 2 || name.length > 32 || /[\u0000-\u001f\u007f]/.test(name)) {
-          return fail(request, 400, "invalid_display_name", "Display names must be 2–32 characters and cannot contain control characters.");
-        }
-        const existingToken = cookieValue(request, COOKIE_NAME);
-        let userId = null;
-        if (existingToken && existingToken.length >= 32) {
-          const existing = await pool.query(
-            "SELECT u.discord_user_id FROM sessions s JOIN users u ON u.discord_user_id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>now()",
-            [sha256(existingToken)]
-          );
-          if (existing.rowCount) userId = existing.rows[0].discord_user_id;
-        }
-        if (userId) {
-          await pool.query("UPDATE users SET username=$1, global_name=$1, updated_at=now() WHERE discord_user_id=$2", [name, userId]);
-          return json(request, { user: { id: userId, username: name, global_name: name, avatar: null } });
-        }
-        userId = String((randomBytes(9).readBigUInt64BE(0) % 900000000000000000n) + 100000000000000000n);
-        await pool.query(
-          "INSERT INTO users (discord_user_id, username, global_name, avatar_hash) VALUES ($1,$2,$2,NULL)",
-          [userId, name]
-        );
-        const sessionToken = randomToken(48);
-        await pool.query(
-          "INSERT INTO sessions (user_id, token_hash, expires_at) VALUES ($1,$2,now() + interval '30 days')",
-          [userId, sha256(sessionToken)]
-        );
-        return json(request, { user: { id: userId, username: name, global_name: name, avatar: null } }, 201, {
-          "set-cookie": cookie(COOKIE_NAME, sessionToken, SESSION_DAYS * 86400)
-        });
+        return fail(request, 410, "discord_login_required", "Guest account creation is no longer available. Sign in with Discord to continue.");
       }
 
       if (method === "POST" && path === "/auth/discord/disconnect") {
