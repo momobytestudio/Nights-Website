@@ -445,11 +445,34 @@ export default {
         }});
       }
 
+
+      if (method === "POST" && path === "/internal/kona/presence") {
+        const expected = process.env.KONA_INTEGRATION_KEY;
+        const supplied = request.headers.get("x-kona-integration-key") || "";
+        if (!expected || supplied.length !== expected.length || !timingSafeEqual(Buffer.from(supplied), Buffer.from(expected))) {
+          return fail(request, 401, "integration_unauthorized", "Kona integration authentication failed.");
+        }
+        const body = await readBody(request);
+        if (!Array.isArray(body.guild_ids) || body.guild_ids.length > 5000 ||
+            body.guild_ids.some((id) => typeof id !== "string" || !/^\d{17,20}$/.test(id))) {
+          return fail(request, 400, "invalid_guild_list", "Provide a valid list of Discord server IDs.");
+        }
+        if (body.guild_ids.length) {
+          await pool.query(
+            "INSERT INTO kona_guild_presence (guild_id,last_seen_at,updated_at) SELECT id,now(),now() FROM unnest($1::text[]) AS id ON CONFLICT (guild_id) DO UPDATE SET last_seen_at=now(),updated_at=now()",
+            [body.guild_ids]
+          );
+        }
+        return json(request, { ok: true, tracked: body.guild_ids.length });
+      }
+
       if (method === "GET" && path === "/api/guilds") {
         const auth = await requireUser(request); if (auth.error) return auth.error;
         if (!auth.user.discord_account_id) return fail(request, 403, "discord_required", "Connect a Discord account to manage servers.");
         const guilds = await refreshManagedGuilds(auth.user.discord_user_id);
-        return json(request, { guilds });
+        const presence = await pool.query("SELECT guild_id FROM kona_guild_presence WHERE last_seen_at > now() - interval '3 minutes'");
+        const onlineGuilds = new Set(presence.rows.map((row) => row.guild_id));
+        return json(request, { guilds: guilds.map((guild) => ({ ...guild, kona_installed: onlineGuilds.has(guild.id) })) });
       }
 
       const guildConfigMatch = path.match(/^\/api\/guilds\/(\d{17,20})\/messages\/([a-z_]+)$/);
@@ -458,6 +481,8 @@ export default {
         const [, guildId, messageType] = guildConfigMatch;
         auth.user.managed_guilds = await refreshManagedGuilds(auth.user.discord_user_id);
         if (!await hasGuildManagePermission(auth.user, guildId)) return fail(request, 403, "guild_permission_required", "You need Manage Server or Administrator permission for this server.");
+        const botPresence = await pool.query("SELECT 1 FROM kona_guild_presence WHERE guild_id=$1 AND last_seen_at > now() - interval '3 minutes'", [guildId]);
+        if (!botPresence.rowCount) return fail(request, 409, "kona_not_installed", "Kona is not currently detected in this server. Invite Kona and try again.");
         if (!["welcome", "goodbye", "boost", "ticket", "reaction_roles"].includes(messageType)) return fail(request, 400, "invalid_message_type", "That message type is not supported.");
         if (method === "GET") {
           const result = await pool.query("SELECT config,version,updated_at FROM guild_message_configs WHERE guild_id=$1 AND message_type=$2", [guildId, messageType]);
