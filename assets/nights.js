@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const API = "https://br-aged-snow-bictwk13-crembedapi.compute.c-5.ap-southeast-1.aws.neon.tech";
+  const API = "https://api.nights.run.place";
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   const toast = (message) => {
