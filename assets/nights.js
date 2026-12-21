@@ -420,7 +420,7 @@
   async function init() {
     try {
       const saved = JSON.parse(localStorage.getItem("nights-crembed-draft") || "null");
-      if (saved && !$("#embedTitle").value) {
+      if (saved) {
         $("#templateName").value = saved.name || "Untitled template";
         $("#templateCategory").value = saved.category || "other";
         $("#embedTitle").value = saved.title || "";
